@@ -1,0 +1,36 @@
+{
+  "cik": "1045810",
+  "entityType": "operating",
+  "sic": "3674",
+  "sicDescription": "Semiconductors and Related Devices",
+  "name": "Example Semiconductor Company",
+  "tickers": ["ESC"],
+  "exchanges": ["Nasdaq"],
+  "filings": {
+    "recent": {
+      "accessionNumber": [
+        "0001045810-26-000001",
+        "0001045810-26-000002",
+        "0001045810-26-000003"
+      ],
+      "filingDate": ["2026-08-02", "2026-08-01", "2026-07-31"],
+      "reportDate": ["2026-08-01", "2026-08-01", "2026-07-30"],
+      "acceptanceDateTime": [
+        "2026-08-02T18:00:00.000Z",
+        "2026-08-01T18:00:00.000Z",
+        "2026-07-31T18:00:00.000Z"
+      ],
+      "act": ["34", "34", "34"],
+      "form": ["3", "4", "5"],
+      "fileNumber": ["001-40001", "001-40001", "001-40001"],
+      "filmNumber": ["261500001", "261500002", "261500003"],
+      "items": ["", "", ""],
+      "size": [12345, 13456, 14567],
+      "isXBRL": [0, 0, 0],
+      "isInlineXBRL": [0, 0, 0],
+      "primaryDocument": ["form3.xml", "form4.xml", "form5.xml"],
+      "primaryDocDescription": ["FORM 3", "FORM 4", "FORM 5"]
+    },
+    "files": []
+  }
+}

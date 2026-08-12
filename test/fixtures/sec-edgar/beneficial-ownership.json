@@ -1,0 +1,31 @@
+{
+  "cik": "1326801",
+  "entityType": "operating",
+  "sic": "7370",
+  "sicDescription": "Services-Computer Programming, Data Processing",
+  "name": "Example Social Platform, Inc.",
+  "tickers": ["ESP"],
+  "exchanges": ["Nasdaq"],
+  "filings": {
+    "recent": {
+      "accessionNumber": ["0001326801-26-000001", "0001326801-26-000002"],
+      "filingDate": ["2026-08-04", "2026-08-03"],
+      "reportDate": ["2026-08-01", "2026-08-01"],
+      "acceptanceDateTime": [
+        "2026-08-04T17:00:00.000Z",
+        "2026-08-03T17:00:00.000Z"
+      ],
+      "act": ["34", "34"],
+      "form": ["SC 13D", "SC 13G"],
+      "fileNumber": ["005-90001", "005-90001"],
+      "filmNumber": ["261400001", "261400002"],
+      "items": ["", ""],
+      "size": [45678, 34567],
+      "isXBRL": [0, 0],
+      "isInlineXBRL": [0, 0],
+      "primaryDocument": ["esp-sc13d.htm", "esp-sc13g.htm"],
+      "primaryDocDescription": ["SCHEDULE 13D", "SCHEDULE 13G"]
+    },
+    "files": []
+  }
+}

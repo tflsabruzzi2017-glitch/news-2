@@ -1,0 +1,28 @@
+{
+  "cik": "1744489",
+  "entityType": "operating",
+  "sic": "7812",
+  "sicDescription": "Motion Picture and Video Tape Production",
+  "name": "Example Media Company",
+  "tickers": ["EMC"],
+  "exchanges": ["NYSE"],
+  "filings": {
+    "recent": {
+      "accessionNumber": ["0001744489-26-000001"],
+      "filingDate": ["2026-08-05"],
+      "reportDate": ["2026-09-15"],
+      "acceptanceDateTime": ["2026-08-05T15:30:00.000Z"],
+      "act": ["34"],
+      "form": ["DEF 14A"],
+      "fileNumber": ["001-38842"],
+      "filmNumber": ["261300001"],
+      "items": [""],
+      "size": [234567],
+      "isXBRL": [0],
+      "isInlineXBRL": [0],
+      "primaryDocument": ["emc-def14a.htm"],
+      "primaryDocDescription": ["DEFINITIVE PROXY STATEMENT"]
+    },
+    "files": []
+  }
+}

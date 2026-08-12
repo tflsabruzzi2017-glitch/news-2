@@ -1,0 +1,31 @@
+{
+  "cik": "1713445",
+  "entityType": "operating",
+  "sic": "7370",
+  "sicDescription": "Services-Computer Programming, Data Processing",
+  "name": "Example Registration Issuer, Inc.",
+  "tickers": ["EXRI"],
+  "exchanges": ["NYSE"],
+  "filings": {
+    "recent": {
+      "accessionNumber": ["0001713445-26-000001", "0001713445-26-000002"],
+      "filingDate": ["2026-08-07", "2026-08-06"],
+      "reportDate": ["", ""],
+      "acceptanceDateTime": [
+        "2026-08-07T16:00:00.000Z",
+        "2026-08-06T16:00:00.000Z"
+      ],
+      "act": ["33", "33"],
+      "form": ["S-1", "S-3"],
+      "fileNumber": ["333-300001", "333-300002"],
+      "filmNumber": ["261200001", "261200002"],
+      "items": ["", ""],
+      "size": [678901, 345678],
+      "isXBRL": [0, 0],
+      "isInlineXBRL": [0, 0],
+      "primaryDocument": ["exri-s1.htm", "exri-s3.htm"],
+      "primaryDocDescription": ["FORM S-1", "FORM S-3"]
+    },
+    "files": []
+  }
+}

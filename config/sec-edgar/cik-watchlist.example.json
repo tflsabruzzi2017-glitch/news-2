@@ -1,0 +1,9 @@
+[
+  {
+    "cik": "320193",
+    "enabled": true,
+    "displayNameHint": "Apple Inc.",
+    "pollTargetIntervalSeconds": 60,
+    "notes": "Polling interval is a scheduling target, not a guaranteed cadence."
+  }
+]
