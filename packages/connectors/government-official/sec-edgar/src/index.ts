@@ -44,3 +44,24 @@ export type {
   SecFilingMappingResult,
   SecFilingMetadataRecord,
 } from "./mapper.js";
+export { SecEdgarClient } from "./client.js";
+export type {
+  SecAccessControl,
+  SecEdgarClientOptions,
+  SecHttpResult,
+  SecRequestValidators,
+  SecSharedRequestBudget,
+} from "./client.js";
+export {
+  classifyRetryableStatus,
+  computeFullJitterDelayMs,
+  parseRetryAfter,
+} from "./retry.js";
+export type { FullJitterOptions } from "./retry.js";
+export { DefaultDueCikSelector, SecCikScheduler } from "./scheduler.js";
+export type {
+  ClaimedCik,
+  DueCikCandidate,
+  DueCikSelector,
+  SecSchedulerStore,
+} from "./scheduler.js";
