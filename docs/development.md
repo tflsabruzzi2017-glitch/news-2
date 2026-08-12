@@ -24,3 +24,15 @@ sockets. Connector tests must inject an `HttpTransport` test double.
 
 Live smoke tests are outside normal Vitest projects and normal CI. They are not
 implemented in Stage A.
+
+## SQLite runtime
+
+The V1 SQLite infrastructure adapter uses Node 24's built-in `node:sqlite`
+`DatabaseSync` behind the private `SqliteDatabase` interface. `node:sqlite`
+types and implementation details must remain inside `packages/infrastructure`.
+
+Node 24 currently reports `node:sqlite` as experimental and emits an
+`ExperimentalWarning` when integration tests load it. That runtime stability
+status is explicitly accepted for V1. The adapter boundary is retained so a
+future stable SQLite implementation can replace it without changing canonical,
+connector, or application-facing contracts.

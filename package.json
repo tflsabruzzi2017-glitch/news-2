@@ -9,6 +9,7 @@
   },
   "scripts": {
     "format:check": "prettier --check package.json pnpm-workspace.yaml tsconfig.json vitest.config.ts eslint.config.js test packages",
+    "db:migrate": "node --import tsx packages/infrastructure/src/sqlite/migrate.ts",
     "lint": "eslint .",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",

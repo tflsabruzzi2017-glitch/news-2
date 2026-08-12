@@ -41,6 +41,8 @@ importers:
 
   packages/contracts: {}
 
+  packages/infrastructure: {}
+
 packages:
 
   '@emnapi/core@1.10.0':

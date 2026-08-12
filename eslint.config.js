@@ -39,6 +39,13 @@ export default tseslint.config(
       "no-restricted-imports": [
         "error",
         {
+          paths: [
+            {
+              name: "node:sqlite",
+              message:
+                "node:sqlite is private to the infrastructure SQLite adapter.",
+            },
+          ],
           patterns: [
             {
               group: [
@@ -53,6 +60,30 @@ export default tseslint.config(
           ],
         },
       ],
+    },
+  },
+  {
+    files: ["apps/**/*.ts", "packages/connectors/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "node:sqlite",
+              message:
+                "node:sqlite is private to the infrastructure SQLite adapter.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["packages/infrastructure/src/sqlite/database.ts"],
+    rules: {
+      // Query result types are caller-selected at this private adapter boundary.
+      "@typescript-eslint/no-unnecessary-type-parameters": "off",
     },
   },
 );

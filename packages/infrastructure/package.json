@@ -1,0 +1,9 @@
+{
+  "name": "@us-market-news/infrastructure",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./sqlite": "./src/sqlite/index.ts"
+  }
+}
