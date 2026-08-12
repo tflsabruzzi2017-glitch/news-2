@@ -4,6 +4,7 @@ import { normalizeCik, normalizeExactForm } from "./config.js";
 import type {
   SecFilingRow,
   SecIssuerEvidence,
+  SecHistoricalSubmissionFileReference,
   SecMalformedRow,
   SecSnapshotParseResult,
 } from "./types.js";
@@ -91,6 +92,29 @@ export function parseSecSubmissionsSnapshot(
     malformedRows,
     responseFingerprint,
   };
+}
+
+export function parseHistoricalSubmissionFileReferences(
+  input: unknown,
+): readonly SecHistoricalSubmissionFileReference[] {
+  if (!isRecord(input) || !isRecord(input.filings)) return [];
+  const files = input.filings.files;
+  if (!Array.isArray(files)) return [];
+  return files.flatMap((value) => {
+    if (!isRecord(value)) return [];
+    const name = requiredString(value.name);
+    if (name === null || !/^CIK\d{10}-submissions-\d{3}\.json$/u.test(name)) {
+      return [];
+    }
+    return [
+      {
+        name,
+        filingCount: optionalInteger(value.filingCount),
+        filingFrom: optionalString(value.filingFrom),
+        filingTo: optionalString(value.filingTo),
+      },
+    ];
+  });
 }
 
 function parseRow(

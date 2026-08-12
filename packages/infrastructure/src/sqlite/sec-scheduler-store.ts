@@ -55,6 +55,10 @@ export interface CompletePollInput {
   readonly cursorVersion: number;
   readonly cursorPayload: Readonly<Record<string, unknown>>;
   readonly connectorVersion: string;
+  readonly responseFingerprint?: string | null;
+  readonly responseCounts?: object;
+  readonly bootstrapStatus?: string;
+  readonly bootstrapBoundary?: string;
 }
 
 export class SqliteSecSchedulerStore {
@@ -83,6 +87,20 @@ export class SqliteSecSchedulerStore {
        VALUES (?, ?, 'healthy', ?, ?)
        ON CONFLICT(source_id, cik) DO UPDATE SET
          next_due_at = excluded.next_due_at, updated_at = excluded.updated_at`,
+      [sourceId, cik, nextDueAt, this.clock.now()],
+    );
+  }
+
+  public ensureConfiguredCik(
+    sourceId: string,
+    cik: string,
+    nextDueAt: UtcTimestamp,
+  ): void {
+    this.database.run(
+      `INSERT INTO sec_cik_health
+        (source_id, cik, health_status, next_due_at, updated_at)
+       VALUES (?, ?, 'healthy', ?, ?)
+       ON CONFLICT(source_id, cik) DO NOTHING`,
       [sourceId, cik, nextDueAt, this.clock.now()],
     );
   }
@@ -129,7 +147,7 @@ export class SqliteSecSchedulerStore {
          AND health_status IN ('healthy', 'degraded', 'unhealthy')
          AND (next_due_at IS NULL OR next_due_at <= ?)
          AND (pause_until IS NULL OR pause_until <= ?)
-         AND (lease_owner IS NULL OR lease_expires_at <= ?)`,
+         AND (lease_owner IS NULL OR lease_expires_at <= ? OR lease_owner = ?)`,
       [
         input.workerId,
         input.expiresAt,
@@ -140,9 +158,26 @@ export class SqliteSecSchedulerStore {
         input.now,
         input.now,
         input.now,
+        input.workerId,
       ],
     );
     return Number(result.changes) === 1;
+  }
+
+  public releaseLease(sourceId: string, cik: string, workerId: string): void {
+    this.database.run(
+      `UPDATE sec_cik_health SET lease_owner = NULL, lease_expires_at = NULL,
+         updated_at = ? WHERE source_id = ? AND cik = ? AND lease_owner = ?`,
+      [this.clock.now(), sourceId, cik, workerId],
+    );
+  }
+
+  public releaseWorkerLeases(sourceId: string, workerId: string): void {
+    this.database.run(
+      `UPDATE sec_cik_health SET lease_owner = NULL, lease_expires_at = NULL,
+         updated_at = ? WHERE source_id = ? AND lease_owner = ?`,
+      [this.clock.now(), sourceId, workerId],
+    );
   }
 
   public recordSuccess(input: {
@@ -274,12 +309,14 @@ export class SqliteSecSchedulerStore {
         `INSERT INTO connector_poll_runs
           (poll_run_id, source_id, delivery_endpoint_id, discovery_strategy,
            scope_key, status, started_at, completed_at, http_status, etag,
-           last_modified, connector_version)
-         VALUES (?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?, ?)
+           last_modified, response_fingerprint, response_counts, connector_version)
+         VALUES (?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(poll_run_id) DO UPDATE SET
            status = 'completed', completed_at = excluded.completed_at,
            http_status = excluded.http_status, etag = excluded.etag,
-           last_modified = excluded.last_modified`,
+           last_modified = excluded.last_modified,
+           response_fingerprint = excluded.response_fingerprint,
+           response_counts = excluded.response_counts`,
         [
           input.pollRunId,
           input.sourceId,
@@ -291,6 +328,8 @@ export class SqliteSecSchedulerStore {
           input.httpStatus,
           input.etag,
           input.lastModified,
+          input.responseFingerprint ?? null,
+          JSON.stringify(input.responseCounts ?? {}),
           input.connectorVersion,
         ],
       );
@@ -319,14 +358,18 @@ export class SqliteSecSchedulerStore {
       this.database.run(
         `INSERT INTO sec_cik_health
           (source_id, cik, health_status, etag, last_modified,
-           last_http_success_at, last_completed_at, last_complete_run_id, updated_at)
-         VALUES (?, ?, 'healthy', ?, ?, ?, ?, ?, ?)
+           last_http_success_at, last_completed_at, last_complete_run_id,
+           bootstrap_status, bootstrap_boundary, updated_at)
+         VALUES (?, ?, 'healthy', ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(source_id, cik) DO UPDATE SET
            etag = excluded.etag, last_modified = excluded.last_modified,
            last_http_success_at = excluded.last_http_success_at,
            last_completed_at = excluded.last_completed_at,
            last_complete_run_id = excluded.last_complete_run_id,
-           consecutive_failure_count = 0, updated_at = excluded.updated_at`,
+           bootstrap_status = COALESCE(excluded.bootstrap_status, sec_cik_health.bootstrap_status),
+           bootstrap_boundary = COALESCE(excluded.bootstrap_boundary, sec_cik_health.bootstrap_boundary),
+           consecutive_failure_count = 0, lease_owner = NULL,
+           lease_expires_at = NULL, updated_at = excluded.updated_at`,
         [
           input.sourceId,
           input.scopeKey,
@@ -335,10 +378,61 @@ export class SqliteSecSchedulerStore {
           input.completedAt,
           input.completedAt,
           input.pollRunId,
+          input.bootstrapStatus ?? null,
+          input.bootstrapBoundary ?? null,
           input.completedAt,
         ],
       );
     });
+  }
+
+  public startPollRun(input: {
+    readonly pollRunId: string;
+    readonly sourceId: string;
+    readonly deliveryEndpointId: string;
+    readonly discoveryStrategy: string;
+    readonly scopeKey: string;
+    readonly startedAt: string;
+    readonly connectorVersion: string;
+  }): void {
+    this.database.run(
+      `INSERT INTO connector_poll_runs
+        (poll_run_id, source_id, delivery_endpoint_id, discovery_strategy,
+         scope_key, status, started_at, connector_version)
+       VALUES (?, ?, ?, ?, ?, 'processing', ?, ?)
+       ON CONFLICT(poll_run_id) DO UPDATE SET status = 'processing', completed_at = NULL`,
+      [
+        input.pollRunId,
+        input.sourceId,
+        input.deliveryEndpointId,
+        input.discoveryStrategy,
+        input.scopeKey,
+        input.startedAt,
+        input.connectorVersion,
+      ],
+    );
+  }
+
+  public finishPollWithoutCheckpoint(input: {
+    readonly pollRunId: string;
+    readonly status: "quarantined" | "dead_lettered" | "failed";
+    readonly completedAt: string;
+    readonly httpStatus: number | null;
+    readonly responseFingerprint: string | null;
+    readonly responseCounts: object;
+  }): void {
+    this.database.run(
+      `UPDATE connector_poll_runs SET status = ?, completed_at = ?, http_status = ?,
+         response_fingerprint = ?, response_counts = ? WHERE poll_run_id = ?`,
+      [
+        input.status,
+        input.completedAt,
+        input.httpStatus,
+        input.responseFingerprint,
+        JSON.stringify(input.responseCounts),
+        input.pollRunId,
+      ],
+    );
   }
 
   public findCheckpoint(

@@ -12,6 +12,7 @@ import {
   computeFullJitterDelayMs,
   parseRetryAfter,
 } from "./retry.js";
+import type { SecOperationalEventSink } from "./observability.js";
 
 export interface SecSharedRequestBudget extends RateLimiter {
   pauseUntil(timestamp: UtcTimestamp): void;
@@ -41,6 +42,7 @@ export interface SecEdgarClientOptions {
   readonly clock: Clock;
   readonly random: () => number;
   readonly wait: (milliseconds: number) => Promise<void>;
+  readonly events?: SecOperationalEventSink;
 }
 
 export type SecHttpResult =
@@ -121,12 +123,20 @@ export class SecEdgarClient {
           headers: requestHeaders(this.options.userAgent, input.validators),
         });
       } catch {
+        this.options.events?.emit({
+          name: "sec_request_outcome",
+          at: this.options.clock.now(),
+          endpoint: currentUrl,
+          status: null,
+          attempts: attempt,
+        });
         if (attempt >= this.options.maximumAttempts) break;
         await this.waitForRetry(attempt - 1);
         continue;
       }
 
       if (response.status === 200) {
+        this.emitRequest(response, currentUrl, attempt);
         const contentType = readHeader(response.headers, "content-type");
         if (!isJsonContentType(contentType)) {
           return {
@@ -154,6 +164,7 @@ export class SecEdgarClient {
         };
       }
       if (response.status === 304) {
+        this.emitRequest(response, currentUrl, attempt);
         return {
           kind: "not_modified",
           status: 304,
@@ -168,6 +179,7 @@ export class SecEdgarClient {
         };
       }
       if (response.status === 403) {
+        this.emitRequest(response, currentUrl, attempt);
         this.options.accessControl.openCircuit(
           "sec_http_403_access_policy",
           response.receivedAt,
@@ -175,6 +187,7 @@ export class SecEdgarClient {
         return { kind: "circuit_open", status: 403 };
       }
       if (response.status === 404) {
+        this.emitRequest(response, currentUrl, attempt);
         return {
           kind: "cik_incident",
           status: 404,
@@ -241,6 +254,20 @@ export class SecEdgarClient {
         random: this.options.random,
       }),
     );
+  }
+
+  private emitRequest(
+    response: HttpResponse,
+    endpoint: string,
+    attempts: number,
+  ): void {
+    this.options.events?.emit({
+      name: "sec_request_outcome",
+      at: response.receivedAt,
+      endpoint,
+      status: response.status,
+      attempts,
+    });
   }
 }
 

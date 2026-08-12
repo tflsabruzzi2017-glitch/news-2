@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import type {
+  DeadLetterJob,
   EntityEvidence,
   QuarantineRecord,
   SourceItem,
@@ -78,6 +79,23 @@ export interface AccessionKey {
   readonly sourceId: string;
   readonly cik: string;
   readonly accessionNumber: string;
+}
+
+export type StoredQuarantineRecord = QuarantineRecord;
+export type StoredDeadLetterJob = DeadLetterJob;
+
+interface DeadLetterRow {
+  readonly dead_letter_job_id: string;
+  readonly source_id: string;
+  readonly delivery_endpoint_id: string;
+  readonly job_type: string;
+  readonly idempotency_key: string;
+  readonly checkpoint_reference: string | null;
+  readonly attempt_count: number;
+  readonly last_error_classification: DeadLetterJob["lastErrorClassification"];
+  readonly trace_id: string;
+  readonly failed_at: string;
+  readonly replay_state: DeadLetterJob["replayState"];
 }
 
 interface DiscoveryReceiptRow {
@@ -305,6 +323,143 @@ export class SqliteSecIngestionStore {
       );
       this.stepObserver("quarantine_ledger");
     });
+  }
+
+  public persistStandaloneQuarantine(record: QuarantineRecord): void {
+    this.database.run(
+      `INSERT INTO quarantine_records
+        (quarantine_record_id, source_id, delivery_endpoint_id, attempted_identity,
+         reason_codes, classification, safe_diagnostic_reference, connector_version,
+         rule_version, first_observed_at, quarantined_at, attempt_count, replay_state)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(quarantine_record_id) DO NOTHING`,
+      [
+        record.quarantineRecordId,
+        record.sourceId,
+        record.deliveryEndpointId,
+        record.attemptedIdentity === null
+          ? null
+          : JSON.stringify(record.attemptedIdentity),
+        JSON.stringify(record.reasonCodes),
+        record.classification,
+        record.safeDiagnosticReference,
+        record.connectorVersion,
+        record.ruleVersion,
+        record.firstObservedAt,
+        record.quarantinedAt,
+        record.attemptCount,
+        record.replayState,
+      ],
+    );
+  }
+
+  public persistDeadLetter(job: DeadLetterJob): void {
+    this.database.run(
+      `INSERT INTO dead_letter_jobs
+        (dead_letter_job_id, source_id, delivery_endpoint_id, job_type,
+         idempotency_key, checkpoint_reference, attempt_count,
+         last_error_classification, trace_id, failed_at, replay_state)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(idempotency_key) DO UPDATE SET
+         attempt_count = max(dead_letter_jobs.attempt_count, excluded.attempt_count),
+         last_error_classification = excluded.last_error_classification,
+         failed_at = excluded.failed_at`,
+      [
+        job.deadLetterJobId,
+        job.sourceId,
+        job.deliveryEndpointId,
+        job.jobType,
+        job.idempotencyKey,
+        job.checkpointReference,
+        job.attemptCount,
+        job.lastErrorClassification,
+        job.traceId,
+        job.failedAt,
+        job.replayState,
+      ],
+    );
+  }
+
+  public findQuarantineRecord(id: string): StoredQuarantineRecord | null {
+    const row = this.database.get<{
+      readonly quarantine_record_id: string;
+      readonly source_id: string;
+      readonly delivery_endpoint_id: string;
+      readonly attempted_identity: string | null;
+      readonly reason_codes: string;
+      readonly classification: QuarantineRecord["classification"];
+      readonly safe_diagnostic_reference: string | null;
+      readonly connector_version: string;
+      readonly rule_version: string;
+      readonly first_observed_at: string | null;
+      readonly quarantined_at: string;
+      readonly attempt_count: number;
+      readonly replay_state: QuarantineRecord["replayState"];
+    }>("SELECT * FROM quarantine_records WHERE quarantine_record_id = ?", [id]);
+    return row === undefined
+      ? null
+      : {
+          quarantineRecordId: row.quarantine_record_id,
+          sourceId: row.source_id,
+          deliveryEndpointId: row.delivery_endpoint_id,
+          attemptedIdentity:
+            row.attempted_identity === null
+              ? null
+              : (JSON.parse(
+                  row.attempted_identity,
+                ) as QuarantineRecord["attemptedIdentity"]),
+          reasonCodes: JSON.parse(row.reason_codes) as readonly string[],
+          classification: row.classification,
+          safeDiagnosticReference: row.safe_diagnostic_reference,
+          connectorVersion: row.connector_version,
+          ruleVersion: row.rule_version,
+          firstObservedAt: row.first_observed_at,
+          quarantinedAt: row.quarantined_at,
+          attemptCount: row.attempt_count,
+          replayState: row.replay_state,
+        };
+  }
+
+  public findDeadLetterJob(id: string): StoredDeadLetterJob | null {
+    const row = this.database.get<DeadLetterRow>(
+      "SELECT * FROM dead_letter_jobs WHERE dead_letter_job_id = ?",
+      [id],
+    );
+    return row === undefined
+      ? null
+      : {
+          deadLetterJobId: row.dead_letter_job_id,
+          sourceId: row.source_id,
+          deliveryEndpointId: row.delivery_endpoint_id,
+          jobType: row.job_type,
+          idempotencyKey: row.idempotency_key,
+          checkpointReference: row.checkpoint_reference,
+          attemptCount: row.attempt_count,
+          lastErrorClassification: row.last_error_classification,
+          traceId: row.trace_id,
+          failedAt: row.failed_at,
+          replayState: row.replay_state,
+        };
+  }
+
+  public transitionReplayState(
+    kind: "quarantine" | "dead_letter",
+    id: string,
+    from: string,
+    to: string,
+  ): boolean {
+    const table =
+      kind === "quarantine" ? "quarantine_records" : "dead_letter_jobs";
+    const key =
+      kind === "quarantine" ? "quarantine_record_id" : "dead_letter_job_id";
+    return (
+      Number(
+        this.database.run(
+          `UPDATE ${table} SET replay_state = ? WHERE ${key} = ? AND replay_state = ?`,
+          [to, id, from],
+        ).changes,
+      ) === 1
+    );
   }
 
   public persistFilteredFiling(input: FilteredSecFiling): void {

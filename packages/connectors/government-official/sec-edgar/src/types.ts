@@ -48,3 +48,10 @@ export type SecSnapshotParseResult =
       readonly reasonCodes: readonly string[];
       readonly responseFingerprint: string;
     };
+
+export interface SecHistoricalSubmissionFileReference {
+  readonly name: string;
+  readonly filingCount: number | null;
+  readonly filingFrom: string | null;
+  readonly filingTo: string | null;
+}

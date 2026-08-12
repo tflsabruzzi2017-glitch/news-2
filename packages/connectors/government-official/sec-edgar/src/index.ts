@@ -35,7 +35,23 @@ export type {
   SecIssuerEvidence,
   SecMalformedRow,
   SecSnapshotParseResult,
+  SecHistoricalSubmissionFileReference,
 } from "./types.js";
+export { PerCikSubmissionsDiscovery } from "./discovery.js";
+export { SecSnapshotPoller } from "./poller.js";
+export type { SecPollCounts, SecPollResult } from "./poller.js";
+export { SecReplayService } from "./replay.js";
+export type { SecReplayHandlers, SecReplayResult } from "./replay.js";
+export { InMemorySecOperationalEventSink } from "./observability.js";
+export type {
+  SecOperationalEvent,
+  SecOperationalEventSink,
+} from "./observability.js";
+export type {
+  SecDiscoveredFiling,
+  SecDiscoveryProducer,
+  SecDiscoveryResult,
+} from "./discovery.js";
 export type { SecArchiveUrlEvidence, SecIdentityEvidence } from "./identity.js";
 export { mapSecFiling } from "./mapper.js";
 export type {
