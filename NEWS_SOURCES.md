@@ -6,6 +6,8 @@ This document defines the source hierarchy, canonical source contracts, governan
 
 The architecture collects approved sources continuously or on a schedule. Public delivery remains the previous-day edition defined in `PRD.md`; this document does not introduce a public real-time feed.
 
+For V1 source selection and source-data cost, this document narrows the generic provider-neutral source strategy in `PRD.md` and `PROJECT_STRUCTURE.md`: no paid news feed, aggregation API, or premium publisher is active or required. The `$0` constraint applies to news-data/API subscriptions, not ordinary hosting or application infrastructure.
+
 No crawler, source connector, or other implementation is included.
 
 ## 2. Scope and non-negotiable constraints
@@ -22,6 +24,10 @@ No crawler, source connector, or other implementation is included.
 10. Entities are normalized before any entity-to-US-ticker mapping occurs.
 11. Exact duplicates, syndicated duplicates, and independent reports about the same event are different relationships.
 12. Failed or malformed records must be quarantined or dead-lettered with replay capability; they must never disappear silently.
+13. V1 news-data and news-API subscription cost must be exactly `$0`.
+14. V1 must not require a paid plan, purchase, expiring trial, credit card, or later conversion to a paid source.
+15. Public availability or zero price does not by itself grant automated-access, storage, translation, or display rights.
+16. V1 optimizes for coverage of materially relevant events from high-quality free sources, not maximum article volume.
 
 ## 3. Operating model
 
@@ -35,23 +41,38 @@ No crawler, source connector, or other implementation is included.
 
 ### 3.2 Source hierarchy
 
-#### Tier 1 — Primary / Official Sources
+#### Tier 1A — US Primary / Official Sources
 
-Authoritative evidence of what an issuer, regulator, central bank, statistical agency, government body, exchange, or other institution filed, released, announced, decided, or scheduled.
+Free authoritative evidence from US issuers, regulators, the central bank, statistical agencies, government bodies, exchanges, and other institutions.
 
-#### Tier 2 — News Aggregation API
+#### Tier 1B — Global Primary / Official Sources
 
-Broad global discovery delivered through one provider-neutral V1 API slot. The aggregator is a delivery source; the underlying publisher remains the editorial source.
+Free official releases from non-US central banks, international organizations, statistical agencies, regulators, trade ministries, exchanges, and other institutions selected for material relevance to US equities.
 
-#### Tier 3 — Future Premium Sources
+#### Tier 2 — Free Supplementary Discovery
 
-Licensed reporting from Reuters, Bloomberg, Dow Jones / WSJ, and the Financial Times. These definitions remain inactive until commercial rights are executed and encoded.
+Optional RSS, public structured feeds, and genuinely free API tiers that pass production-use, rights, provenance, stability, and cost gates. V1 has no required Tier 2 provider.
 
-#### Future category — Global Primary Sources
+#### Future paid sources — Inactive
 
-Non-US central banks, statistical agencies, securities regulators, trade ministries, exchanges, energy bodies, and other market-relevant official institutions. V1 does not attempt comprehensive global coverage, but these sources use the same registry and adapter contracts.
+Paid aggregation and premium providers remain documented for future activation through the provider-adapter boundary. They are not V1 dependencies and are not purchased or required.
 
-### 3.3 Precedence rule
+### 3.3 Zero-cost eligibility rule
+
+A source is eligible for V1 only when all of the following are true at activation:
+
+- its news data or API is available for production use at no subscription or usage charge;
+- it does not require a purchase, paid account, expiring trial, credit balance funded by payment, or contractual minimum;
+- its terms and access rules permit the proposed automated retrieval;
+- its rights policy permits the exact metadata, excerpt, translation, retention, and display behavior configured for it;
+- its interface is stable enough for governed operation; and
+- it can be disabled without breaking other source ingestion, edition construction, or the canonical model.
+
+“Free trial,” “development only,” unclear commercial-use terms, or a free tier that cannot legally support this public product is not V1-eligible. Source owners must revalidate zero-cost and rights status before activation and at least quarterly afterward. If a source becomes paid or ineligible, it is paused before the new terms take effect.
+
+Official-webpage monitoring is not a general scraping license. It is allowed only for a specifically approved URL or narrowly bounded page family after documented review of access terms, robots directives where applicable, copyright/reuse limits, request rate, page stability, and a less intrusive feed/API alternative. If any requirement is unclear or unstable, the endpoint remains manual/editorial discovery or is excluded; the connector must fail closed.
+
+### 3.4 Precedence rule
 
 When an official item and secondary reports describe the same filing, statement, or policy action, the official item is the canonical primary reference for that action. Independent reporting may remain linked because it can provide separately reported facts and context.
 
@@ -95,6 +116,8 @@ Required fields:
 | `categories` | Controlled coverage categories. |
 | `active_governance_profile_id` | Current verification and quality decision. |
 | `active_rights_policy_id` | Current storage and display permissions. |
+| `cost_class` | `free_official`, `free_supplementary`, or `future_paid_inactive`. |
+| `cost_verified_at` | Time at which production price and eligibility were last verified. |
 | `governance_status` | `evaluation`, `approved`, `paused`, `revoked`, or `planned_inactive`. |
 
 ### 5.2 SourceAccessEndpoint
@@ -113,7 +136,8 @@ Required fields include:
 - rate-limit and fair-access policy;
 - schedule and timezone when known;
 - cursor/checkpoint state reference;
-- health status and last successful retrieval; and
+- health status and last successful retrieval;
+- production price, free-tier limits, and cost-verification evidence; and
 - active/paused state.
 
 ### 5.3 SourceGovernanceProfile
@@ -254,7 +278,7 @@ Every source definition below explicitly provides:
 
 Latency targets assume the connector is healthy and the publisher exposes a usable update signal.
 
-## 8. Tier 1 — Recommended V1 source definitions
+## 8. Tier 1A — Recommended US V1 source definitions
 
 ### 8.1 SEC EDGAR
 
@@ -352,7 +376,23 @@ Official references: [Census RSS feeds](https://www.census.gov/about/contact-us/
 
 Official reference: [Treasury press releases](https://home.treasury.gov/news/press-releases).
 
-### 8.7 Office of the US Trade Representative
+### 8.7 Office of Foreign Assets Control
+
+- `source_name`: Office of Foreign Assets Control (OFAC)
+- `source_type`: US sanctions authority within the Treasury Department
+- `access_method`: official recent-actions pages, sanctions-list data files, and any approved official feeds
+- `update_frequency`: event-driven checks every 2–5 minutes; scheduled reconciliation of sanctions-list files
+- `expected_latency`: target 10 minutes or less for material actions
+- `reliability`: `authority_type=regulator`; `verification_status=official_domain_verified`; `historical_quality=acceptable` until connector timeliness is measured; `governance_status=approved`
+- `geographic_scope`: United States sanctions policy with global entities, vessels, jurisdictions, and transactions
+- `categories`: sanctions, designations, removals, general licenses, enforcement, energy, finance, shipping, trade, geopolitics
+- `ticker_mapping_possible`: indirect after resolving sanctioned entities, ownership relationships, countries, vessels, sectors, commodities, and affected companies
+- `duplicate_risk`: very high with Treasury press releases, sanctions-list updates, joint actions, company disclosures, and publisher reports
+- `copyright/storage_considerations`: retain canonical official URLs, action/list identifiers, publication and effective times, update state, and permitted metadata; apply separate rights rules to seals, attachments, and third-party material
+
+OFAC remains a separate governed source even when Treasury republishes the same action. Exact and syndicated relationships link the records without losing provenance.
+
+### 8.8 Office of the US Trade Representative
 
 - `source_name`: Office of the United States Trade Representative (USTR)
 - `source_type`: US trade-policy authority
@@ -366,7 +406,7 @@ Official reference: [Treasury press releases](https://home.treasury.gov/news/pre
 - `duplicate_risk`: high with White House, Commerce, Treasury, Federal Register, and publisher coverage
 - `copyright/storage_considerations`: metadata/excerpt/link by default; preserve official action identifiers and effective dates; validate attachments and third-party rights separately
 
-### 8.8 US Department of Commerce
+### 8.9 US Department of Commerce
 
 - `source_name`: US Department of Commerce
 - `source_type`: US economic and industrial-policy authority
@@ -380,7 +420,7 @@ Official reference: [Treasury press releases](https://home.treasury.gov/news/pre
 - `duplicate_risk`: high with BIS, Census, USTR, White House, company announcements, and aggregators
 - `copyright/storage_considerations`: metadata/excerpt/link by default; retain responsible sub-agency and official program identifiers; apply asset-specific rights
 
-### 8.9 Bureau of Industry and Security
+### 8.10 Bureau of Industry and Security
 
 - `source_name`: Bureau of Industry and Security (BIS)
 - `source_type`: US export-control and industrial-security regulator
@@ -394,7 +434,7 @@ Official reference: [Treasury press releases](https://home.treasury.gov/news/pre
 - `duplicate_risk`: high with Commerce, Federal Register, company disclosures, foreign official responses, and aggregators
 - `copyright/storage_considerations`: metadata/excerpt/link by default; store rule/action identifiers, publication and effective times, and correction state; link official legal text rather than paraphrasing it as analysis
 
-### 8.10 Priority-universe company Investor Relations
+### 8.11 Priority-universe company Investor Relations
 
 - `source_name`: Configurable Priority Company IR Universe
 - `source_type`: issuer official communications; each company/channel is a separate `Source` record
@@ -419,7 +459,7 @@ The initial configurable universe prioritizes:
 
 Index membership is a universe-selection input, not an entity identity. Universe versions, inclusion reason, effective dates, and editor overrides are auditable.
 
-### 8.11 US Energy Information Administration
+### 8.12 US Energy Information Administration
 
 - `source_name`: US Energy Information Administration (EIA)
 - `source_type`: US official energy statistical and analysis agency
@@ -435,136 +475,219 @@ Index membership is a universe-selection input, not an entity identity. Universe
 
 Official references: [EIA RSS feeds](https://www.eia.gov/tools/rssfeeds/) and [EIA API documentation](https://www.eia.gov/opendata/documentation.php).
 
-## 9. Tier 2 — Provider-neutral aggregation API
+### 8.13 Other market-relevant US regulators and agencies
 
-### 9.1 Canonical source definition
+- `source_name`: Configurable Additional US Official Sources
+- `source_type`: US regulator, enforcement agency, banking supervisor, competition authority, housing regulator, exchange/SRO, court, or other official institution; each receives its own source record
+- `access_method`: free official API, RSS, public feed, or specifically approved official webpage
+- `update_frequency`: source- and schedule-specific
+- `expected_latency`: target 2–15 minutes according to interface quality and material relevance
+- `reliability`: `authority_type` set per institution; `verification_status=official_domain_verified`; `historical_quality=unmeasured` at onboarding; `governance_status=evaluation` until approved
+- `geographic_scope`: United States with institution-specific international reach
+- `categories`: derivatives, banking, competition, antitrust, consumer finance, housing finance, enforcement, market structure, systemic risk, listed markets
+- `ticker_mapping_possible`: indirect after organization, action, rule, sector, instrument, country, and event normalization
+- `duplicate_risk`: high with joint agency actions, Federal Register notices, company disclosures, Tier 2 feeds, and later publisher reporting
+- `copyright/storage_considerations`: official status and zero price do not imply unrestricted reuse; validate automated access and field-level storage/display rights per endpoint
 
-- `source_name`: V1 Global News Aggregation Provider Slot
-- `source_type`: aggregation and delivery intermediary; underlying publisher required
-- `access_method`: API
-- `update_frequency`: continuous cursor/poll operation according to contract and quota; target checks every 1–2 minutes
-- `expected_latency`: acceptance target 5 minutes or less for eligible global business and financial news
-- `reliability`: `authority_type=aggregator`; `verification_status=contract_verified` before production; `historical_quality=unmeasured` until trial metrics pass; `governance_status=evaluation`, then `approved` for the selected provider
+Priority candidates include the CFTC, FTC, DOJ Antitrust Division, FDIC, OCC, and FHFA. Each is activated only when measured coverage value, access suitability, and rights justify maintenance.
+
+## 9. Tier 1B — Free Global Primary Sources
+
+These sources are included selectively when their monetary, trade, economic, regulatory, commodity, or supply-chain releases have material or credible potential effects on US equities. Each institution and endpoint receives its own governed source record.
+
+### 9.1 European Central Bank
+
+- `source_name`: European Central Bank (ECB)
+- `source_type`: supranational central bank
+- `access_method`: official RSS, release calendars/pages, and free SDMX data API where relevant
+- `update_frequency`: event-driven RSS checks every 1–2 minutes with schedule-aware polling
+- `expected_latency`: target 5 minutes or less for configured releases
+- `reliability`: `authority_type=central_bank`; `verification_status=official_domain_verified`; `historical_quality=strong`; `governance_status=approved`
+- `geographic_scope`: euro area with global monetary and financial impact
+- `categories`: monetary policy, interest rates, press conferences, speeches, banking supervision, liquidity, exchange rates, financial stability, statistics
+- `ticker_mapping_possible`: indirect after institution, policy, currency, country, sector, and event normalization
+- `duplicate_risk`: high across ECB feeds, national central banks, transcripts, aggregators, and publisher reports
+- `copyright/storage_considerations`: use official feed/API terms; store only rights-approved metadata, excerpts, and links; distinguish public-domain MID content from other ECB material
+
+Official references: [ECB RSS feeds](https://www.ecb.europa.eu/home/html/rss.en.html) and [ECB data services](https://www.ecb.europa.eu/stats/accessing-our-data/html/index.en.html).
+
+### 9.2 Bank of England
+
+- `source_name`: Bank of England (BoE)
+- `source_type`: national central bank and prudential regulator
+- `access_method`: official RSS plus release calendars/pages
+- `update_frequency`: event-driven RSS checks every 1–2 minutes with schedule-aware polling
+- `expected_latency`: target 5 minutes or less for configured releases
+- `reliability`: `authority_type=central_bank`; `verification_status=official_domain_verified`; `historical_quality=strong`; `governance_status=approved`
+- `geographic_scope`: United Kingdom with global monetary and financial impact
+- `categories`: monetary policy, Bank Rate, MPC/FPC/PRA releases, financial stability, speeches, banking regulation, statistics
+- `ticker_mapping_possible`: indirect after institution, policy, currency, country, sector, and entity normalization
+- `duplicate_risk`: high across BoE categories, UK regulators, aggregators, and publisher coverage
+- `copyright/storage_considerations`: apply current BoE website/feed terms; store rights-approved metadata, excerpts, and canonical links; assess publications and media assets separately
+
+Official references: [Bank of England RSS](https://www.bankofengland.co.uk/rss) and [latest/upcoming releases](https://www.bankofengland.co.uk/news/latest-and-upcoming).
+
+### 9.3 Bank of Japan
+
+- `source_name`: Bank of Japan (BoJ)
+- `source_type`: national central bank
+- `access_method`: official general/statistics RSS plus release schedules/pages
+- `update_frequency`: event-driven RSS checks every 1–2 minutes with schedule-aware polling
+- `expected_latency`: target 5 minutes or less for English releases; record later translation publication separately
+- `reliability`: `authority_type=central_bank`; `verification_status=official_domain_verified`; `historical_quality=strong`; `governance_status=approved`
+- `geographic_scope`: Japan with global monetary, currency, and financial impact
+- `categories`: monetary policy, rates, market operations, speeches, financial stability, inflation, monetary and financial statistics
+- `ticker_mapping_possible`: indirect after institution, policy, currency, country, sector, and entity normalization
+- `duplicate_risk`: high across Japanese/English versions, general/statistics feeds, aggregators, and publisher coverage
+- `copyright/storage_considerations`: preserve original-language and English-release relationships; apply current BoJ reuse terms to text, tables, PDFs, and logos separately
+
+Official references: [BoJ website/RSS guidance](https://www.boj.or.jp/en/tips.htm) and [release schedule](https://www.boj.or.jp/en/about/calendar/index.htm).
+
+### 9.4 International Monetary Fund
+
+- `source_name`: International Monetary Fund (IMF)
+- `source_type`: international financial institution
+- `access_method`: official news pages, public feeds where currently supported, release calendars, and free official data interfaces where relevant
+- `update_frequency`: approved feed checks every 5 minutes or conservative page checks every 15 minutes
+- `expected_latency`: target 15 minutes or less
+- `reliability`: `authority_type=international_organization`; `verification_status=official_domain_verified`; `historical_quality=acceptable` until endpoint metrics are measured; `governance_status=approved`
 - `geographic_scope`: global
-- `categories`: companies, markets, semiconductors, AI, macroeconomics, central banks, rates, politics/policy, geopolitics, supply chains, commodities, IPO/private-company news
-- `ticker_mapping_possible`: provider tickers may be retained only as evidence; canonical entities are resolved first and mapped separately
-- `duplicate_risk`: very high across publishers, syndication, repeated provider results, Tier 1 sources, and later premium feeds
-- `copyright/storage_considerations`: contract controls storage, excerpts, translation, retention, public display, deletion, and redistribution; default to minimal metadata, permitted excerpt, underlying publisher attribution, and canonical URL
+- `categories`: global economy, country programs, financial stability, debt, exchange rates, trade, commodities, policy statements, World Economic Outlook releases
+- `ticker_mapping_possible`: indirect after country, institution, policy, commodity, sector, and event normalization
+- `duplicate_risk`: high across multilingual versions, joint statements, member-government releases, and news coverage
+- `copyright/storage_considerations`: free public access does not imply unrestricted reuse; activate only approved interfaces and store rights-approved metadata/excerpts/links with IMF attribution
 
-The aggregation provider never becomes the displayed publisher when it merely delivers another publisher's article. Store both `delivery_source_id` and editorial `source_id`.
+Official reference: [IMF News](https://www.imf.org/en/news).
 
-### 9.2 Mandatory selection gates
+### 9.5 World Trade Organization
 
-The selected provider must demonstrate:
-
-1. global financial and business coverage, including material non-US events;
-2. usable English and Chinese discovery or language metadata;
-3. canonical underlying publisher identity and URL;
-4. original publication timestamps and update behavior;
-5. stable provider IDs or sufficient deterministic identity fields;
-6. measured latency meeting the V1 target;
-7. production licensing compatible with the public product;
-8. explicit headline, excerpt, translation, retention, and deletion rights;
-9. source allowlisting and blocklisting;
-10. reliable cursor/pagination and quota behavior;
-11. correction/deletion signaling or an operational reconciliation method; and
-12. export/termination provisions that do not trap canonical product data in a provider schema.
-
-### 9.3 Evaluation candidates
-
-| Candidate | Evaluation role | Current documented capabilities to verify | Architecture position |
-|---|---|---|---|
-| GNews API | First technical-evaluation candidate only | Global sources, real-time/historical search, language/country filters, business and technology categories | No GNews-specific field may enter the main model. |
-| NewsAPI | General global-news comparison | Keyword/domain/language/date search and live article metadata | Terms, production rights, retention, and competing-database restrictions require explicit review. |
-| Event Registry | Event-oriented global comparison | Global discovery, event grouping, entities, and publisher data | Provider clusters/entities are evidence only; internal clustering remains authoritative. Sentiment features are not requested or stored. |
-| Mediastack | General global-news comparison | Country/language/category/source filters and publication timestamps | Must pass provenance, rights, correction, and measured finance-coverage gates. |
-| Finance-specialized providers | Required comparison category during implementation planning | Company/security identifiers, financial-news coverage, filings/corporate actions, and lower-latency finance discovery | At least two viable providers must be evaluated through the same canonical contract; provider tickers remain non-authoritative evidence. |
-
-GNews is not preferred, assumed, or preselected. The evaluation result may choose a general provider, a finance-specialized provider, or reject all candidates until licensing and quality requirements are satisfied.
-
-Official candidate references: [GNews documentation](https://docs.gnews.io/), [NewsAPI documentation](https://newsapi.org/docs), [NewsAPI terms](https://newsapi.org/terms), [Event Registry](https://www.eventregistry.org/), and [Mediastack documentation](https://mediastack.com/documentation).
-
-## 10. Tier 3 — Future premium source definitions
-
-All Tier 3 entries have `governance_status=planned_inactive`. Activation requires contract verification, rights-policy approval, connector contract tests, trial quality metrics, and editorial acceptance.
-
-### 10.1 Reuters
-
-- `source_name`: Reuters
-- `source_type`: premium independent newswire/publisher
-- `access_method`: licensed Reuters Connect API or contract-approved enterprise feed
-- `update_frequency`: continuous/push or contract-defined polling
-- `expected_latency`: contract-defined; architecture acceptance target 60 seconds where breaking-news delivery is licensed, otherwise 5 minutes
-- `reliability`: `authority_type=newswire`; `verification_status=under_review` until a contract is verified; `historical_quality=unmeasured` until trial metrics pass; `governance_status=planned_inactive`
+- `source_name`: World Trade Organization (WTO)
+- `source_type`: international trade institution
+- `access_method`: official RSS and official documents/news pages
+- `update_frequency`: RSS checks every 5 minutes
+- `expected_latency`: target 10 minutes or less
+- `reliability`: `authority_type=international_organization`; `verification_status=official_domain_verified`; `historical_quality=strong`; `governance_status=approved`
 - `geographic_scope`: global
-- `categories`: companies, markets, macroeconomics, central banks, politics/policy, geopolitics, technology, commodities, supply chains
-- `ticker_mapping_possible`: after entity normalization; retain Reuters identifiers as external evidence
-- `duplicate_risk`: very high through syndication, Tier 2 discovery, publisher partners, and official-source overlap
-- `copyright/storage_considerations`: contract controls text, media, archive, translation, excerpt, redistribution, territories, entitlements, metering, deletion, and attribution; no ingestion before policy approval
+- `categories`: trade policy, tariffs, disputes, agreements, trade statistics, supply chains, market access, ministerial decisions
+- `ticker_mapping_possible`: indirect after country, product, industry, policy, commodity, and entity normalization
+- `duplicate_risk`: high across joint statements, member-country sources, multilingual items, and news coverage
+- `copyright/storage_considerations`: WTO encourages news dissemination with attribution but restricts logo use; apply current copyright terms and store only permitted content
 
-Official reference: [Reuters Connect](https://reutersagency.com/content-delivery-platforms/reuters-connect/).
+Official reference: [WTO RSS feeds](https://www.wto.org/english/res_e/webcas_e/rss_e.htm).
 
-### 10.2 Bloomberg
+### 9.6 Organisation for Economic Co-operation and Development
 
-- `source_name`: Bloomberg
-- `source_type`: premium financial publisher/data provider
-- `access_method`: contract-approved Data License REST/SFTP/cloud delivery, Server API, or licensed news feed
-- `update_frequency`: continuous, scheduled, or contract-defined by product
-- `expected_latency`: contract-defined; architecture acceptance target 60 seconds for licensed real-time news or 5 minutes for scheduled API delivery
-- `reliability`: `authority_type=premium_publisher`; `verification_status=under_review` until a contract is verified; `historical_quality=unmeasured` until trial metrics pass; `governance_status=planned_inactive`
+- `source_name`: Organisation for Economic Co-operation and Development (OECD)
+- `source_type`: international economic-policy and statistical organization
+- `access_method`: official newsroom/release calendar and free SDMX API; RSS/public feeds only when currently documented and approved
+- `update_frequency`: schedule-aware checks every 5 minutes around releases and every 15 minutes otherwise
+- `expected_latency`: target 15 minutes or less
+- `reliability`: `authority_type=international_organization`; `verification_status=official_domain_verified`; `historical_quality=acceptable`; `governance_status=approved`
+- `geographic_scope`: member economies and global comparisons
+- `categories`: GDP, inflation, labor, trade, taxation, corporate policy, technology, supply chains, leading indicators, economic outlooks
+- `ticker_mapping_possible`: indirect after country, indicator, policy, industry, sector, and event normalization
+- `duplicate_risk`: high across national statistical agencies, revisions, joint releases, and publisher coverage
+- `copyright/storage_considerations`: OECD states its data API is free subject to terms and rate limits; apply separate rights policies to data, news text, reports, and media
+
+Official references: [OECD free data API](https://www.oecd.org/en/data/insights/data-explainers/2024/09/api.html) and [OECD news/events](https://www.oecd.org/en/news-events.html).
+
+### 9.7 UN Trade and Development
+
+- `source_name`: UN Trade and Development (UNCTAD)
+- `source_type`: United Nations trade, investment, and development body
+- `access_method`: official media/news pages and approved public feeds or data endpoints where available
+- `update_frequency`: approved feed checks every 5 minutes or conservative page checks every 15 minutes
+- `expected_latency`: target 15 minutes or less
+- `reliability`: `authority_type=international_organization`; `verification_status=official_domain_verified`; `historical_quality=acceptable` until endpoint metrics are measured; `governance_status=approved`
 - `geographic_scope`: global
-- `categories`: companies, markets, macroeconomics, central banks, policy, technology, commodities, supply chains, reference-linked financial news
-- `ticker_mapping_possible`: after entity normalization; Bloomberg identifiers remain external mappings
-- `duplicate_risk`: high with official sources, Tier 2 discovery, and other premium reporting
-- `copyright/storage_considerations`: product-specific entitlements and contract govern storage, display, translation, redistribution, derived data, usage monitoring, and off-platform access
+- `categories`: trade, investment, shipping, supply chains, commodities, critical minerals, digital economy, debt, competition, development finance
+- `ticker_mapping_possible`: indirect after country, commodity, transport route, policy, industry, sector, and entity normalization
+- `duplicate_risk`: high across multilingual releases, UN bodies, joint statements, and publisher coverage
+- `copyright/storage_considerations`: activate only interfaces whose access and reuse terms support the configured behavior; default to metadata, permitted excerpt, and canonical link
 
-Official references: [Bloomberg Data License](https://professional.bloomberg.com/products/data/data-management/data-license/) and [Bloomberg Server API](https://professional.bloomberg.com/products/data/data-connectivity/server-api/).
+Official reference: [UNCTAD Media Centre](https://unctad.org/media-centre).
 
-### 10.3 Dow Jones / The Wall Street Journal
+### 9.8 Additional global official sources
 
-- `source_name`: Dow Jones / The Wall Street Journal
-- `source_type`: premium publisher/newswire/content service
-- `access_method`: licensed Dow Jones/Factiva/Newswires API or contract-approved feed
-- `update_frequency`: continuous or contract-defined
-- `expected_latency`: contract-defined; architecture acceptance target 5 minutes or less
-- `reliability`: `authority_type=premium_publisher`; `verification_status=under_review` until a contract is verified; `historical_quality=unmeasured` until trial metrics pass; `governance_status=planned_inactive`
-- `geographic_scope`: global with strong US business/market coverage
-- `categories`: companies, markets, economy, policy, technology, commodities, supply chains, geopolitics
-- `ticker_mapping_possible`: after entity normalization; provider identifiers remain external mappings
-- `duplicate_risk`: high across Dow Jones products, syndication, Tier 2 results, official releases, and other premium reporting
-- `copyright/storage_considerations`: exact licensed product and contract determine article, metadata, excerpt, archive, translation, redistribution, paywall, entitlement, and deletion behavior
-
-### 10.4 Financial Times
-
-- `source_name`: Financial Times
-- `source_type`: premium financial publisher
-- `access_method`: licensed enterprise/syndication API or contract-approved feed
-- `update_frequency`: continuous or contract-defined
-- `expected_latency`: contract-defined; architecture acceptance target 5 minutes or less
-- `reliability`: `authority_type=premium_publisher`; `verification_status=under_review` until a contract is verified; `historical_quality=unmeasured` until trial metrics pass; `governance_status=planned_inactive`
-- `geographic_scope`: global
-- `categories`: companies, markets, macroeconomics, central banks, politics/policy, geopolitics, technology, commodities, trade, supply chains
-- `ticker_mapping_possible`: after entity normalization; provider identifiers remain external mappings
-- `duplicate_risk`: high with Tier 2 discovery, official sources, and other premium reporting
-- `copyright/storage_considerations`: contract controls article access, excerpts, archive, translation, public display, redistribution, paywall/entitlements, territories, and termination handling
-
-## 11. Future Global Primary Sources
-
-### 11.1 Source-family definition
-
-- `source_name`: Configurable Global Primary Sources
-- `source_type`: non-US central bank, statistical agency, regulator, trade ministry, exchange, energy/commodity body, court, or other official institution; each institution/endpoint receives its own `Source` record
-- `access_method`: official API, RSS, or specifically approved official webpage
-- `update_frequency`: source- and schedule-specific; release-calendar-aware where available
-- `expected_latency`: target 2–15 minutes according to interface quality and market relevance
-- `reliability`: `authority_type` set to the institution's controlled class; `verification_status=official_domain_verified`; `historical_quality=unmeasured` at onboarding; `governance_status=evaluation` until approved
-- `geographic_scope`: institution-specific, including regional and global bodies
-- `categories`: monetary policy, economic statistics, securities regulation, trade, tariffs, export controls, exchanges, commodities, supply chains, sanctions, competition, and industrial policy
+- `source_name`: Configurable Additional Global Primary Sources
+- `source_type`: non-US central bank, statistical agency, regulator, trade ministry, exchange, energy/commodity body, court, or other official institution; each receives its own source record
+- `access_method`: free official API, RSS, public feed, or specifically approved official webpage
+- `update_frequency`: source- and schedule-specific
+- `expected_latency`: target 2–15 minutes according to interface quality and material relevance
+- `reliability`: `authority_type` set per institution; `verification_status=official_domain_verified`; `historical_quality=unmeasured` at onboarding; `governance_status=evaluation` until approved
+- `geographic_scope`: institution-specific, regional, or global
+- `categories`: monetary policy, economic statistics, securities regulation, trade, tariffs, export controls, exchanges, commodities, supply chains, sanctions, competition, industrial policy
 - `ticker_mapping_possible`: indirect after entity, jurisdiction, instrument, sector, commodity, and event normalization
-- `duplicate_risk`: high with domestic mirrors, multilingual releases, joint statements, exchanges, aggregators, and premium reporting
-- `copyright/storage_considerations`: source-specific law, terms, attribution, language, translation, logo, retention, and redistribution rules; “official” does not mean unrestricted
+- `duplicate_risk`: high with domestic mirrors, translations, joint statements, aggregators, and publishers
+- `copyright/storage_considerations`: source-specific automated-access and reuse review is mandatory; official status and zero price do not imply unrestricted use
 
-Adding a global official institution requires configuration and an adapter compatible with existing contracts. It must not require a `SourceItem`, entity, event-cluster, edition, or ticker-mapping schema change.
+Candidates are selected from measured coverage gaps and US-equity relevance. Adding one must not require a `SourceItem`, entity, event-cluster, edition, or ticker-mapping schema change.
+
+## 10. Tier 2 — Free Supplementary Discovery
+
+### 10.1 Optional source-family definition
+
+- `source_name`: Approved Free Supplementary Discovery Source
+- `source_type`: RSS publisher feed, public structured feed, or genuinely free production API; each source/provider receives its own source record
+- `access_method`: RSS, public feed, or free API
+- `update_frequency`: source-specific and within documented quotas
+- `expected_latency`: measured during evaluation; target 15 minutes or less
+- `reliability`: authority and verification are source-specific; `historical_quality=unmeasured` at onboarding; `governance_status=evaluation` until all gates pass
+- `geographic_scope`: source-specific or global
+- `categories`: V1 coverage categories only
+- `ticker_mapping_possible`: source tickers are evidence only; normalize entities before security mapping
+- `duplicate_risk`: very high across Tier 1, syndication, other free feeds, and future paid providers
+- `copyright/storage_considerations`: activate only when production use and configured metadata, excerpt, translation, retention, display, and deletion behavior are explicitly permitted at no cost
+
+Tier 2 is optional. Its total removal must leave Tier 1 ingestion, editorial processing, and edition publication functional. The delivery provider is never displayed as the publisher when it merely relays another publisher's item.
+
+### 10.2 Activation gates
+
+Every candidate must pass:
+
+1. exact `$0` production price with no paid dependency or expiring trial;
+2. automated-access and commercial/public-product eligibility;
+3. underlying publisher identity, canonical URL, and original publication time;
+4. explicit rights for every stored or displayed field;
+5. stable IDs or deterministic identity evidence;
+6. usable quotas, pagination/cursors, and correction/deletion behavior;
+7. allowlisting/blocklisting or equivalent source governance;
+8. measured contribution to material-event coverage rather than raw volume;
+9. acceptable stability and historical quality; and
+10. clean disablement without schema or publication changes.
+
+Free publisher RSS, public institutional feeds, and genuinely free APIs may be evaluated. Named paid or trial-oriented aggregators are not V1 candidates merely because they advertise a limited free tier.
+
+## 11. Future Paid Source Expansion
+
+Paid aggregation and premium sources are inactive future integrations. This includes GNews, NewsAPI, Event Registry, Mediastack, Benzinga, Reuters, Bloomberg, Dow Jones / The Wall Street Journal, Financial Times, and similar services. V1 neither purchases nor requires them.
+
+### 11.1 Activation model
+
+A future paid source is enabled by adding or approving:
+
+- a provider adapter that implements the existing canonical contract;
+- delivery-source and endpoint records in the Source Registry;
+- contract-verified governance and versioned rights policies;
+- credential and entitlement references;
+- provider-specific external-ID mappings;
+- connector contract, replay, rights, and deletion tests;
+- latency, completeness, and duplicate-quality trial metrics; and
+- operational dashboards and cost/contract-expiry controls.
+
+The adapter emits the existing `SourceItem`, `SourceItemObservation`, `SourceItemVersion`, normalized entity links, `SyndicationGroup`, and `EventCluster` relationships. Provider-specific payloads, entities, tickers, topic labels, sentiment, clusters, and identifiers remain external evidence. Sentiment is not requested, persisted, or displayed.
+
+### 11.2 Schema compatibility guarantee
+
+Activating a paid provider must not require changes to the main source, source-item, edition, entity, security-mapping, duplicate/syndication, or event-cluster schema. A main-schema migration indicates that the adapter boundary is leaking and blocks activation until corrected. Provider-specific entitlement or external-reference tables may be added behind the adapter without changing canonical consumers.
+
+### 11.3 Rights and precedence
+
+Paid access does not imply public republication, translation, archival, or redistribution rights. Contract terms control every use. The underlying publisher remains identifiable when an aggregator delivers its work, and official sources remain canonical for their own filings, releases, and decisions. Independent paid reporting remains a separate source item within the relevant event cluster.
+
+### 11.4 Future provider evaluation
+
+Future selection compares general global aggregators, finance-specialized feeds, and premium publishers through the same provider-neutral contract. Evaluation considers material-event coverage, source provenance, latency, correction behavior, entity evidence, bilingual rights, retention, redistribution, termination/export terms, cost, and operational reliability. No named provider is preferred or assumed in advance.
 
 ## 12. Recommended V1 implementation order
 
@@ -572,22 +695,28 @@ Adding a global official institution requires configuration and an adapter compa
    - Source Registry, governance profile, rights policy, endpoints, source items, observations, versions, entity model, security mapping, duplicate groups, event links, quarantine, and audit.
 2. **SEC EDGAR**
    - Establish structured IDs, update/version handling, primary-source precedence, and fair-access behavior.
-3. **Federal Reserve**
+3. **Federal Reserve / FOMC**
    - Establish RSS, scheduled releases, policy effective times, speeches/testimony, and corrections.
-4. **Tier 2 aggregation API**
-   - Establish global discovery early; evaluate provider-neutral general and finance-specialized candidates.
-5. **BLS / BEA / Census**
+4. **BLS / BEA / Census**
    - Establish scheduled statistical releases, revisions, joint releases, exact precision, and indirect entity relevance.
-6. **Treasury / USTR / Commerce / BIS**
-   - Establish policy, tariff, sanctions, trade, export-control, and effective-time records.
-7. **Priority-universe company IR**
+5. **Treasury / OFAC**
+   - Establish financial policy, sanctions, entity/list relationships, and effective-time records.
+6. **USTR / Commerce / BIS**
+   - Establish tariff, trade, export-control, industrial-policy, and effective-time records.
+7. **Priority-universe company Investor Relations**
    - Onboard configurable companies through repeatable governance and endpoint templates.
 8. **EIA**
    - Establish energy release/data linkage while keeping agency forecasts distinct from product predictions.
-9. **Additional global primary sources and IR sources through configuration**
-   - Expand only after source onboarding, rights, and operational metrics are repeatable.
-10. **Tier 3 only after licensing**
-   - Activate premium adapters without changing the canonical model.
+9. **ECB / Bank of England / Bank of Japan**
+   - Establish free global central-bank discovery, multilingual releases, and international monetary-policy events.
+10. **IMF / WTO / OECD / UNCTAD**
+   - Establish global macroeconomic, trade, investment, commodity, and supply-chain official coverage.
+11. **Other high-value US and global official sources**
+   - Add CFTC, FTC, DOJ Antitrust, FDIC, OCC, FHFA, exchanges, regulators, agencies, and other institutions according to evidenced coverage gaps and US-equity relevance.
+12. **Approved free supplementary discovery sources**
+   - Add individually optional sources only after cost, production-use, rights, provenance, stability, and material-coverage gates pass.
+
+Paid providers are outside the V1 implementation order.
 
 ## 13. Quarantine, dead-letter, and replay workflow
 
@@ -646,8 +775,8 @@ Every connector must demonstrate that it:
 
 ### 15.2 Required architecture tests
 
-1. Replacing the Tier 2 vendor requires no main-schema change.
-2. Adding a Tier 3 provider requires no main-schema change.
+1. Removing every Tier 2 source leaves Tier 1 ingestion and edition publication functional.
+2. Adding any future paid provider requires no main-schema change.
 3. Adding a non-US official source requires no main-schema change.
 4. Independent reports remain separate source items inside an event cluster.
 5. Exact repeat observations do not create duplicate source items.
@@ -660,6 +789,9 @@ Every connector must demonstrate that it:
 12. Malformed and exhausted items are replayable from quarantine/dead letter.
 13. Rights rules prevent unauthorized text, image, translation, retention, or redistribution.
 14. No source or canonical item contract contains analysis, sentiment, prediction, recommendation, advice, or predicted-price fields.
+15. Every active V1 source has verified `$0` production subscription/API cost.
+16. Development-only access, an expiring trial, or a payment-backed credit tier fails V1 activation.
+17. Cost or terms changing from eligible to ineligible pauses the affected source without disrupting publication.
 
 ### 15.3 V1 source acceptance targets
 
@@ -669,13 +801,17 @@ Every connector must demonstrate that it:
 - 100% identify the editorial source; Tier 2 delivery is never misrepresented as the publisher.
 - Source health and `first_seen_at - published_at` latency are measurable by endpoint.
 - No malformed or failed item is silently dropped.
-- The Tier 2 provider passes production-rights review and a representative global finance-coverage trial.
+- 100% of active V1 sources have current evidence of zero subscription/API cost and production eligibility.
+- No paid, development-only, or expiring-trial source is required for V1.
+- Disabling every optional Tier 2 source does not impair Tier 1 ingestion or edition publication.
+- Each Tier 2 source passes production-rights review and demonstrates material coverage contribution.
 - The initial company universe is versioned, configurable, expandable, and auditable.
 
 ## 16. Source-governance review cadence
 
 - Review new sources before activation.
-- Review Tier 2 and Tier 3 contracts and rights before every activation or material contract change.
+- Review Tier 2 cost, production eligibility, and rights before activation and after any material terms change.
+- Review future paid contracts and rights before any post-V1 activation.
 - Review active source governance at least quarterly and after any material correction, rights, identity, schema, or access incident.
 - Review company-universe membership on a scheduled basis and preserve effective versions.
 - Automatically remind owners before rights policies, credentials, contracts, or governance approvals expire.
@@ -685,11 +821,10 @@ Every connector must demonstrate that it:
 
 The following are implementation-plan decisions rather than source-model decisions:
 
-- the selected Tier 2 vendor;
-- specific finance-specialized candidates included in the commercial evaluation;
 - connector language, framework, queue, and infrastructure products;
 - exact polling intervals after observed rate limits and source behavior;
-- paid premium activation order; and
-- which global official institutions enter the first post-core expansion batch.
+- which free supplementary discovery sources, if any, pass V1 activation;
+- which additional US/global official institutions enter the first expansion batch; and
+- future paid-provider evaluation and activation order after V1.
 
 These deferrals do not leave the canonical model ambiguous: all candidates must satisfy the same source, governance, rights, time, entity, duplicate, audit, and failure contracts.
