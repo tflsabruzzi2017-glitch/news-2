@@ -1,0 +1,8 @@
+node_modules/
+.pnpm-store/
+coverage/
+dist/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.DS_Store
