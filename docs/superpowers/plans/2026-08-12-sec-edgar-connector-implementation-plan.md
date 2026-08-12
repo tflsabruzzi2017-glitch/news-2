@@ -2,13 +2,15 @@
 
 **Date:** 2026-08-12
 
-**Status:** Ready for implementation after plan review
+**Status:** Approved for implementation with the refinements recorded below
 
 **Implementation specification:** `docs/superpowers/specs/2026-08-12-sec-edgar-connector-design.md` at commit `6e8e1fa`
 
 **Scope:** SEC EDGAR Step 4.1 only. No implementation code exists when this plan is created.
 
 **Planning-skill note:** The approved brainstorming workflow prescribes a `writing-plans` skill, but that skill is not installed in this session. This document applies the required fallback directly: small test-first increments, exact file ownership, explicit verification checkpoints, and traceability to the approved design.
+
+**Approved implementation clarification:** For the single discovery receipt keyed by `(source_id, CIK, accession_number)`, receipt identity is immutable but `first_observed_at` converges atomically to `min(existing_first_observed_at, candidate_observed_at)`. The value may move earlier when earlier observation evidence arrives and may never move later. This user-approved correction supersedes conflicting timestamp-immutability wording in design Section 5.2 and any earlier plan wording; all other approved design requirements remain unchanged.
 
 ## 1. Fixed implementation rules
 
@@ -94,7 +96,7 @@ The plan maps tasks to the formal design's Section 18 criteria:
 | AC-01 | Poll a configured CIK through the official submissions endpoint contract. |
 | AC-02 | Persist required canonical and SEC-specific records for every accepted filing. |
 | AC-03 | Repeated and concurrent polling is idempotent. |
-| AC-04 | Exactly one immutable discovery receipt exists per source/CIK/accession. |
+| AC-04 | Exactly one discovery receipt exists per source/CIK/accession and its timestamp converges atomically to the earliest successful contender observation. |
 | AC-05 | Bootstrap uses a seven-day SEC-time window. |
 | AC-06 | Exact configuration-driven form and amendment handling works. |
 | AC-07 | Missing publication evidence never becomes retrieval-time publication. |
@@ -175,10 +177,11 @@ Expected: canonical contracts compile independently and AC-15's prohibited-field
 
 1. Write failing migration tests using a new temporary database per test.
 2. Create all Section 11 tables, foreign keys, unique constraints, state checks, and indexes.
-3. Enforce the unique immutable discovery key `(source_id, cik, accession_number)` and the accession-ledger key at database level.
+3. Enforce the unique discovery-receipt identity `(source_id, cik, accession_number)` and the accession-ledger key at database level; permit only an atomic move to an earlier `first_observed_at`, never a later one.
 4. Enforce one SEC metadata record per item version and prevent ledger success without a canonical item.
 5. Configure foreign keys, WAL mode, bounded busy timeout, migration version tracking, and safe repeated migration execution.
 6. Prove checkpoint rows can reference only completed poll runs.
+7. Expose a deterministic `db:migrate --database <path>` command that creates a nonexistent SQLite database and applies only committed migrations from version zero.
 
 **Checkpoint:**
 
@@ -189,7 +192,7 @@ pnpm typecheck
 
 Expected: migrations are idempotent; integrity checks return no violations and `ok`.
 
-### Task 4 — Implement discovery receipts and conflict-safe earliest observation
+### Task 4 — Implement discovery receipts and atomic earliest-observation convergence
 
 **Design mapping:** Section 5.2 and Section 11 invariants.
 
@@ -199,11 +202,12 @@ Expected: migrations are idempotent; integrity checks return no violations and `
 
 **Steps:**
 
-1. Write failing sequential and concurrent insert tests with different observation times.
-2. Implement conflict-safe receipt insertion using the database uniqueness constraint.
-3. On conflict, read and return the single persisted immutable receipt without updating its timestamp.
-4. Prove concurrent workers converge on one row and all callers use the persisted `first_observed_at`.
-5. Prove ordinary update APIs cannot mutate the receipt.
+1. Write failing sequential tests proving `stored_first_observed_at = min(existing_first_observed_at, candidate_observed_at)` and proving later candidates can never move the value forward.
+2. Write a deliberately inverted concurrency test in which the later-observing worker commits first and the earlier-observing worker commits second.
+3. Implement one atomic upsert under the database uniqueness constraint that inserts a new receipt or updates only `first_observed_at` to the earlier of the stored and candidate UTC instants, returning the stored row from the same database statement/transaction.
+4. Return the authoritative stored receipt as of that transaction. Do not assume a worker can know about an earlier contender that commits afterward.
+5. Prove concurrent workers converge on exactly one row containing the earliest timestamp presented by any successful contender, regardless of observation order or commit order.
+6. Prove receipt key/evidence identity is immutable and no API can move `first_observed_at` later.
 
 **Checkpoint:**
 
@@ -212,7 +216,7 @@ pnpm exec vitest run test/integration/sec-discovery-receipts.test.ts
 pnpm exec vitest run test/integration/sqlite-migrations.test.ts
 ```
 
-Expected: row count is exactly one under concurrency; persisted first observation is stable.
+Expected: row count is exactly one under concurrency; the inverted commit-order case stores the earlier observation; later evidence never advances the timestamp.
 
 ### Task 5 — Implement configuration validation
 
@@ -329,7 +333,7 @@ Expected: AC-05 through AC-07 pass without using `retrieved_at` in eligibility.
 2. Map valid `acceptanceDateTime` as the preferred official publication proxy with `sec_acceptance_datetime`, never exact dissemination time.
 3. Map valid filing date only as day precision with `sec_filing_date`; never invent a time of day.
 4. Keep language, `updated_at`, and `effective_at` null under Step 4.1; never derive effectiveness from `reportDate`.
-5. Use the immutable discovery receipt for `first_seen_at` and response receipt time for `retrieved_at`.
+5. Use the receipt's atomically converged earliest `first_observed_at` for `first_seen_at` and response receipt time for `retrieved_at`.
 6. Generate only the approved factual navigation label and mark its origin explicitly.
 7. Keep ticker/issuer data as entity evidence and SEC metadata, not canonical identity.
 8. Produce stable content and URL fingerprints.
@@ -355,12 +359,12 @@ Expected: mapping snapshots prove canonical/provider separation and all time-pro
 **Steps:**
 
 1. Write failure-injection tests for every point in accepted and quarantined filing transactions.
-2. Implement atomic accepted persistence: item, version, observation, SEC metadata, ledger, entity evidence, rights reference.
+2. Implement atomic accepted persistence: item, version, observation, SEC metadata, ledger, entity evidence, rights reference. Canonical `first_seen_at` uses `min(existing_first_seen_at, converged_receipt_first_observed_at)` so a later-arriving earlier receipt can reconcile the canonical item earlier but never later.
 3. Implement atomic quarantine persistence with stable identity when derivable and replay information.
 4. Implement unchanged behavior without a duplicate item or version.
 5. Implement changed stable fingerprint behavior with a new observation/version and null `updated_at` unless trustworthy evidence exists.
 6. Implement filtered-ledger reconsideration after allowlist fingerprint change.
-7. Prove replay reuses identity, discovery receipt, and first-seen time.
+7. Prove replay reuses identity and receipt evidence, and prove an earlier receipt committed after initial canonical persistence moves canonical `first_seen_at` earlier without creating a new item or moving the timestamp later.
 
 **Checkpoint:**
 
@@ -369,7 +373,7 @@ pnpm exec vitest run test/integration/sec-filing-persistence.test.ts
 pnpm exec vitest run test/integration/sec-quarantine-replay.test.ts
 ```
 
-Expected: injected failures leave no partial filing state; repeated/replayed items remain singular.
+Expected: injected failures leave no partial filing state; repeated/replayed items remain singular; receipt and canonical first-seen timestamps converge monotonically to the earliest successful observation evidence.
 
 ### Task 11 — Implement the persisted shared rate limiter
 
@@ -406,7 +410,7 @@ Expected: deterministic timelines prove pacing, no burst above one, and shared p
 
 **Steps:**
 
-1. Write deterministic tests for full-jitter bounds, four total attempts, timeout, approved redirects, status classification, and transport errors.
+1. Write deterministic tests for full-jitter bounds, four total attempts, timeout, approved redirects, status classification, transport errors, and conditional-request header emission.
 2. Implement the injected `HttpTransport` client with required identifying User-Agent, compression, timeout, and content-type validation.
 3. Consume rate-limiter capacity before every initial or retry attempt.
 4. Parse both `Retry-After` formats; persist shared pause for `429` and applicable `503`.
@@ -414,6 +418,7 @@ Expected: deterministic timelines prove pacing, no burst above one, and shared p
 6. Return a CIK source/configuration incident for submissions `404`, with no filing quarantine output.
 7. Dead-letter a snapshot after four exhausted attempts while leaving future polls eligible absent a separate health pause.
 8. Enforce approved SEC HTTPS redirect domains and limit.
+9. Given persisted ETag and Last-Modified values, prove a subsequent request emits `If-None-Match` and `If-Modified-Since` respectively; prove either validator can be used independently when only one exists.
 
 **Checkpoint:**
 
@@ -437,7 +442,7 @@ Expected: all status and retry timelines are deterministic; fake transport recor
 
 1. Write fake-clock tests showing 60 seconds is a target and due CIKs may be deferred by the shared budget.
 2. Implement fair due-CIK selection, small deterministic schedule jitter, per-CIK leases, and stale-lease recovery.
-3. Persist last attempt, last HTTP success, last complete snapshot, bootstrap status, validators, consecutive failures, next target, and health.
+3. Persist last attempt, last HTTP success, last complete snapshot, bootstrap status, ETag/Last-Modified validators, consecutive failures, next target, and health.
 4. Implement CIK-specific unhealthy/paused state for endpoint `404` and shared pause state for `403`.
 5. Implement the strategy-versioned checkpoint envelope.
 6. Prove a dead-lettered run does not independently disable later due polling.
@@ -494,7 +499,7 @@ Expected: per-CIK discovery passes the neutral contract; extension proof compile
 5. Atomically mark the poll complete and advance checkpoint only after every enumerable row has a durable outcome.
 6. Prove crash before final completion replays safely with no duplicate item/version.
 7. Prove non-enumerable schema quarantine and dead-lettered operational failure do not advance checkpoint.
-8. Prove valid `304` completes without filing versions.
+8. Prove an initial `200` persists ETag and/or Last-Modified, the subsequent poll emits the corresponding conditional headers, and a valid resulting `304` completes the poll/checkpoint without creating filing observations or versions.
 
 **Checkpoint:**
 
@@ -572,7 +577,7 @@ Expected: replay is idempotent; docs cover every Section 17 deliverable; no norm
 1. Create a shared provider-neutral connector compliance suite covering active configuration, canonical/provider separation, stable identity, time provenance, rights snapshot, error classification, health, replay, and no prohibited fields.
 2. Create the complete Step 4.1 acceptance suite using fake transport, real SQLite temporary databases, injected clock/randomness, and representative fixtures.
 3. Trace every assertion group to AC-01 through AC-15 in test names or a manifest.
-4. Run duplicate and concurrent polls, crash/failure injection, circuit breaker, CIK `404`, `429`, malformed data, exact amendments, seven-day bootstrap, and future-strategy substitution.
+4. Run duplicate and concurrent polls—including inverted observation/commit order—crash/failure injection, conditional validator/`304` flow, circuit breaker, CIK `404`, `429`, malformed data, exact amendments, seven-day bootstrap, and future-strategy substitution.
 5. Add a source scan preventing accidental analysis/translation/clustering/other-source modules in this increment.
 
 **Checkpoint:**
@@ -595,14 +600,21 @@ Expected: all deterministic criteria pass with the network guard enabled.
 
 1. Start from a clean checkout with no local database or generated test state.
 2. Install only from the committed lockfile.
-3. Run formatting, lint, typecheck, unit, integration, contract, acceptance, migration-integrity, and clean-tree checks.
-4. Save the command versions and acceptance output as release-candidate evidence.
-5. Do not proceed to live smoke if any deterministic check fails.
+3. Create a new temporary directory, assert that its release-candidate SQLite path does not exist, then create and migrate that empty database from version zero using only the committed migration command.
+4. Run foreign-key, integrity, and schema-version assertions against the newly created database before any deterministic acceptance suite runs.
+5. Run formatting, lint, typecheck, unit, integration, contract, acceptance, migration-integrity, and clean-tree checks.
+6. Save the command versions, zero-state migration result, and acceptance output as release-candidate evidence.
+7. Do not proceed to live smoke if migration-from-zero or any deterministic check fails.
 
 **Complete deterministic verification:**
 
 ```sh
 pnpm install --frozen-lockfile
+SEC_RC_DIR="$(mktemp -d)"
+SEC_RC_DB="$SEC_RC_DIR/sec-edgar-rc.sqlite"
+test ! -e "$SEC_RC_DB"
+pnpm db:migrate --database "$SEC_RC_DB"
+sqlite3 "$SEC_RC_DB" 'PRAGMA foreign_key_check; PRAGMA integrity_check; SELECT version FROM schema_migrations ORDER BY version;'
 pnpm format:check
 pnpm lint
 pnpm typecheck
@@ -615,7 +627,7 @@ git diff --check
 git status --short
 ```
 
-Expected: every command succeeds; no test contacts SEC; only explicitly documented generated evidence, if any, may remain untracked.
+Expected: the previously nonexistent database is created solely from committed migrations, foreign-key check emits no rows, integrity check emits `ok`, the expected migration version is present, and every later command succeeds. No test contacts SEC; only explicitly documented generated evidence, if any, may remain untracked.
 
 ### Task 20 — Opt-in live SEC smoke gate for first deployment
 
@@ -657,7 +669,7 @@ Each stage is independently reviewable and should end with a focused commit afte
 | Stage | Tasks | Suggested commit outcome |
 |---|---|---|
 | A — Toolchain and contracts | 1–2 | Workspace, network guard, canonical contracts, and ports |
-| B — Schema and persistence foundations | 3–4 | Migration, constraints, transactions, immutable discovery receipt |
+| B — Schema and persistence foundations | 3–4 | Migration, constraints, transactions, unique receipt with atomic earliest-time convergence |
 | C — Pure SEC translation | 5–9 | Configuration, identity, parsing, eligibility, and mapping |
 | D — Durable ingestion behavior | 10–13 | Ledger/version/quarantine, limiter, HTTP/retry, scheduler/checkpoints |
 | E — Orchestration and operation | 14–17 | Discovery adapter, poller, CLI, replay, observability, docs |
@@ -673,12 +685,12 @@ Do not combine a failing stage with unrelated cleanup. If a task exposes a desig
 | AC-01 | 7, 12, 14–16 | Contract and acceptance suites |
 | AC-02 | 2, 3, 9, 10 | Mapping plus atomic persistence tests |
 | AC-03 | 4, 6, 10, 13, 15 | Duplicate/concurrent poll acceptance |
-| AC-04 | 3–4 | Database uniqueness and concurrency test |
+| AC-04 | 3–4 | Database uniqueness plus inverted commit-order minimum-timestamp test |
 | AC-05 | 5, 8, 15 | Bootstrap boundary acceptance |
 | AC-06 | 5, 8, 10 | Exact-form/amendment and reconsideration tests |
 | AC-07 | 2, 8–9 | Time-provenance and missing-time quarantine tests |
 | AC-08 | 4, 9–10, 17 | Concurrent observation and replay tests |
-| AC-09 | 11–12 | Fake-clock limiter/retry acceptance |
+| AC-09 | 11–12, 15 | Fake-clock limiter/retry and conditional-request/`304` acceptance |
 | AC-10 | 10–13, 15, 17 | `429`/`403`/`404`/failure/replay acceptance |
 | AC-11 | 3, 10, 13, 15 | Failure injection and checkpoint recovery |
 | AC-12 | 7, 9, 14, 18 | Representative fixture manifest and acceptance |
