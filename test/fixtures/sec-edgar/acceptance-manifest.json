@@ -1,0 +1,51 @@
+{
+  "acceptanceCriteria": [
+    "AC-01",
+    "AC-02",
+    "AC-03",
+    "AC-04",
+    "AC-05",
+    "AC-06",
+    "AC-07",
+    "AC-08",
+    "AC-09",
+    "AC-10",
+    "AC-11",
+    "AC-12",
+    "AC-13",
+    "AC-14",
+    "AC-15"
+  ],
+  "representativeFixtures": [
+    {
+      "file": "domestic-company.json",
+      "class": "domestic issuer",
+      "forms": ["8-K", "10-K", "10-Q"]
+    },
+    {
+      "file": "foreign-issuer.json",
+      "class": "foreign issuer",
+      "forms": ["6-K", "20-F"]
+    },
+    {
+      "file": "registration-statements.json",
+      "class": "registration statement",
+      "forms": ["S-1", "S-3"]
+    },
+    {
+      "file": "proxy-filing.json",
+      "class": "proxy filing",
+      "forms": ["DEF 14A"]
+    },
+    {
+      "file": "beneficial-ownership.json",
+      "class": "beneficial ownership",
+      "forms": ["SC 13D", "SC 13G"]
+    },
+    {
+      "file": "ownership-forms.json",
+      "class": "insider ownership",
+      "forms": ["3", "4", "5"]
+    }
+  ]
+}
