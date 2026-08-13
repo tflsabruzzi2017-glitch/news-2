@@ -12,7 +12,11 @@ Step 4.1 uses only the official SEC submissions JSON endpoint:
 
 Canonical filing navigation URLs use the official SEC archive host:
 
-`https://www.sec.gov/Archives/edgar/data/{cik}/{accession-without-hyphens}/{primary-document}`
+`https://www.sec.gov/Archives/edgar/data/{subject-cik}/{accession-without-hyphens}/{safe-relative-primary-document}`
+
+The top-level CIK in the submissions response is the subject/issuer CIK. The first ten accession digits identify the submitting/login CIK, which may be the subject or a third-party filing agent. The connector preserves both values as SEC provenance, keeps the subject CIK as company identity, and never rejects a valid mismatch. The archive owner segment uses the subject CIK; the full accession directory retains the submitting-CIK prefix.
+
+Legitimate SEC-relative `primaryDocument` paths, including ownership-form paths such as `xslF345X06/form4.xml`, are permitted only when every segment is safe and the final URL remains on `www.sec.gov` under the exact expected accession directory. Leading or foreign URLs, `.`/`..` or empty segments, backslashes, query strings, fragments, encoded escape material, and normalization escapes are rejected with specific diagnostic reason codes.
 
 Operators should review the SEC developer resources and Fair Access guidance before deployment. Historical filenames exposed by `filings.files` are retained as references for a future explicit backfill strategy; Step 4.1 does not fetch them.
 
@@ -32,9 +36,9 @@ Bootstrap defaults to seven calendar days and uses trustworthy SEC timing only: 
 
 ## Canonical and SEC-specific fields
 
-Canonical data includes deterministic source-item identity, canonical SEC URL, publication provenance, first observation, retrieval time, rights-policy snapshot, factual navigation label, and fingerprints. SEC-specific version metadata retains CIK, issuer name, accession, exact form, filing and acceptance dates, report date, primary document, document description, act, file and film numbers, filing items, size, XBRL flags, issuer evidence, delivery endpoint, discovery strategy, connector version, and safe row fingerprint.
+Canonical data includes deterministic source-item identity based on SEC namespace, subject CIK, and accession; canonical SEC URL; publication provenance; first observation; retrieval time; rights-policy snapshot; factual navigation label; and fingerprints. SEC-specific version metadata retains subject CIK, submitting CIK, issuer name, accession, exact form, filing and acceptance dates, report date, primary document, document description, act, file and film numbers, filing items, size, XBRL flags, issuer evidence, delivery endpoint, discovery strategy, connector version, and safe row fingerprint.
 
-Ticker/name data remains entity evidence and never contributes to item identity.
+Submitting CIK, ticker, and issuer metadata remain evidence and never replace the subject company identity or add independent identity components.
 
 ## Fair Access and HTTP behavior
 

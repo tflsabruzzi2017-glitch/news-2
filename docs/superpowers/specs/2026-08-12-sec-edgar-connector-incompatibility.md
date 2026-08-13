@@ -1,8 +1,8 @@
-# SEC EDGAR Connector — SQLite Adapter Implementation Incompatibility
+# SEC EDGAR Connector — Implementation Incompatibility Record
 
 **Date:** 2026-08-12
 
-**Status:** Resolved by approved infrastructure adapter substitution
+**Status:** SQLite adapter resolved; Task 20 deterministic compatibility correction implemented, live retry pending approval
 
 **Affected plan:** `docs/superpowers/plans/2026-08-12-sec-edgar-connector-implementation-plan.md` at commit `747ba17`
 
@@ -64,3 +64,83 @@ Node 24 currently emits an experimental-feature warning for `node:sqlite` in thi
 The substitution is implemented strictly inside `packages/infrastructure`. No `node:sqlite` type or implementation detail is exported through canonical, connector, or application-facing contracts. The `better-sqlite3` dependency and its type declaration have been removed from the workspace manifest and lockfile.
 
 Deterministic adapter tests cover in-memory and file opening, WAL and foreign-key configuration, bounded busy handling, transaction commit and rollback, prepared-statement binding, constraint propagation, close behavior, and migration-runner compatibility. The runtime emits the accepted Node 24 experimental warning during these tests.
+
+---
+
+# Task 20 live-smoke identity/URL incompatibility
+
+**Observed:** 2026-08-13
+
+**Status:** Approved amendment implemented deterministically; Task 20 remains stopped pending compatibility-result approval
+
+**Connector commit:** `3b9061008bd2b393bac4ac9c4b94292b83044f2e`
+
+**Affected design clauses:** Sections 5.1, 6, 7.1, 15, and 18 of `2026-08-12-sec-edgar-connector-design.md`
+
+## Live evidence
+
+The approved isolated smoke poll used Apple subject CIK `0000320193`, the official endpoint `https://data.sec.gov/submissions/CIK0000320193.json`, the production pipeline `sec_edgar_production_pipeline_v1`, a declared application User-Agent, and the committed shared limiter at two requests/second with burst one.
+
+The endpoint returned HTTP 200 and the snapshot was enumerated durably. The poll completed with:
+
+```json
+{
+  "accepted": 0,
+  "unchanged": 0,
+  "versioned": 0,
+  "filtered": 318,
+  "quarantined": 683
+}
+```
+
+All 683 filing quarantines used `INVALID_IDENTITY_OR_URL`; no canonical item, version, observation, or SEC metadata record was created. The quarantine set contained 377 accessions beginning with Apple CIK `0000320193` and 306 beginning with other valid filer CIKs. Examples of the latter included current-year accessions beginning with `0001140361`.
+
+The SEC developer FAQ documents that the first ten accession digits identify the submitting entity and may identify a third-party filer agent. The per-CIK submissions endpoint identifies the subject entity separately through its top-level CIK. Therefore the implementation's unconditional assertion that the accession prefix must equal the subject CIK is incompatible with legitimate official submissions rows.
+
+The combined `INVALID_IDENTITY_OR_URL` classification also affected accession-prefix-equal rows, particularly ownership forms. The safe persisted diagnostics do not retain enough rejected URL detail to identify that second cause without another live retrieval. The run was stopped rather than refetching or weakening validation. A design amendment must separately define safe handling for SEC-provided `primaryDocument` values observed in real submissions data and improve reason-code specificity.
+
+## Impact
+
+- The successful HTTP/snapshot/checkpoint path is proven.
+- Canonical and provider-record acceptance is not proven.
+- The second-poll idempotency/conditional-validator criterion cannot be evaluated because the first poll produced no canonical item or version.
+- Operational readiness is **FAIL** at this commit even though Stage F deterministic acceptance remains unchanged and green.
+- Adding another CIK would not address a connector validation defect and is not authorized as a workaround.
+
+## Stop-and-record checkpoint
+
+- The live-access flag was scoped to the single targeted CLI process.
+- No filing body, exhibit, historical submissions file, or other SEC endpoint was requested.
+- No second poll was made.
+- No runtime, canonical, storage, or schema change was made.
+- The isolated database was inspected and then removed after safe evidence was recorded.
+
+Implementation did not resume until the project owner approved the narrow amendment. The live gate remains stopped until the deterministic compatibility result is separately approved.
+
+## Approved amendment and deterministic resolution
+
+The approved correction distinguishes four SEC concepts:
+
+- `subject_cik`: the top-level CIK in `CIK##########.json` and the filing's issuer/company identity;
+- `submitting_cik`: the first ten accession digits, retained as submitting/login provenance and allowed to differ from the subject;
+- accession identity: the complete official hyphenated accession, retained with the subject CIK in deterministic `SourceItem` identity; and
+- archive location: the subject CIK is the EDGAR archive-owner segment, while the accession directory is the complete accession without hyphens and therefore retains the submitting-CIK prefix.
+
+The implementation no longer compares the accession prefix to the subject CIK. It preserves both values in existing version-linked SEC issuer metadata/evidence, so no canonical contract or database migration was required. The subject CIK remains the `sec_cik` provider identifier and company entity evidence; the submitting CIK never remaps canonical company identity.
+
+`primaryDocument` now accepts strictly safe SEC-relative path components while rejecting schemes, hosts, leading slashes, empty/`.`/`..` segments, backslashes, query strings, fragments, control characters, encoded escape material, and any final URL outside the approved SEC origin or expected accession directory. Diagnostic outcomes are split into `INVALID_ACCESSION`, `INVALID_SUBJECT_CIK`, `INVALID_PRIMARY_DOCUMENT_PATH`, and `INVALID_ARCHIVE_URL`.
+
+Real-shaped deterministic fixtures cover an Apple subject filing with accession-prefix submitting CIK `0001140361` and ownership forms with relative `xslF345X06/...` primary-document paths. Focused identity, parser, mapper, persistence, contract, and acceptance tests pass without network access.
+
+Deterministic verification completed GREEN on 2026-08-13 with live access disabled:
+
+- unit: 151 tests;
+- integration: 55 tests;
+- contract: 8 tests;
+- AC-01 through AC-15 acceptance: 16 tests;
+- complete offline suite and `pnpm verify`: 230 tests in 28 files;
+- coverage: 91.57% statements overall and 92.35% statements in the SEC connector;
+- frozen offline dependency check: unchanged and successful; and
+- a previously nonexistent SQLite path migrated from version zero using committed migration `0001_sec_edgar_ingestion`, with no foreign-key violations and `integrity_check=ok`.
+
+No live retry is part of this compatibility commit. Task 20 and operational readiness remain pending project-owner approval of this deterministic result.

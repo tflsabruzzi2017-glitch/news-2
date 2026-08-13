@@ -12,6 +12,8 @@
 
 **Approved implementation clarification:** For the single discovery receipt keyed by `(source_id, CIK, accession_number)`, receipt identity is immutable but `first_observed_at` converges atomically to `min(existing_first_observed_at, candidate_observed_at)`. The value may move earlier when earlier observation evidence arrives and may never move later. This user-approved correction supersedes conflicting timestamp-immutability wording in design Section 5.2 and any earlier plan wording; all other approved design requirements remain unchanged.
 
+**Approved Task 20 compatibility amendment:** The per-company snapshot's top-level CIK is the subject CIK; the accession prefix is the submitting/login CIK and may differ legitimately. Identity remains SEC namespace + subject CIK + accession. Official archive URLs use the subject archive-owner segment, the complete accession-without-hyphens directory, and a strictly contained safe SEC-relative primary-document path. Specific identity/path reason codes replace `INVALID_IDENTITY_OR_URL`. This is a compatibility correction to Tasks 6–9 and 18, not an architecture redesign.
+
 ## 1. Fixed implementation rules
 
 1. The approved design is the source of truth. An implementation task may clarify code-level details but may not redesign a canonical, connector, storage, timing, failure, or operational contract.
@@ -253,10 +255,10 @@ Expected: the approved defaults validate; every fail-closed case has a machine-r
 
 **Steps:**
 
-1. Write fixed-vector tests for SHA-256 identity from source namespace, normalized CIK, and official accession.
+1. Write fixed-vector tests for SHA-256 identity from source namespace, normalized subject CIK, and official accession, including a valid third-party submitting-CIK mismatch.
 2. Prove retrieval time, form, URL, ticker, and mutable metadata do not affect identity.
-3. Implement official archive URL construction.
-4. Reject invalid accession syntax, unsafe primary-document paths, traversal, query, fragment, separators, and foreign host material.
+3. Implement official archive URL construction from subject archive owner + complete accession directory + safe SEC-relative primary-document path.
+4. Reject invalid accession syntax, invalid subject CIK, unsafe relative paths, traversal, query, fragment, backslash/encoded escape material, foreign host material, and final URL containment failures with specific reason codes.
 5. Add a mock future discovery strategy test proving identical identity output.
 
 **Checkpoint:**
@@ -278,7 +280,7 @@ Expected: fixed vectors and all path-safety cases pass.
 
 **Steps:**
 
-1. Add representative official-shape fixtures for domestic, foreign, registration, proxy, beneficial-ownership, and Forms 3/4/5 cases from multiple issuers.
+1. Add representative official-shape fixtures for domestic, foreign, registration, proxy, beneficial-ownership, Forms 3/4/5 with safe relative primary-document paths, and a third-party submitter whose accession prefix differs from the subject CIK.
 2. Write tests for expected root, root CIK/name, required recent arrays, compatible lengths, optional SEC fields, and record enumeration.
 3. Implement snapshot validation and typed row construction by aligned array index.
 4. Distinguish isolatable row failure from non-enumerable snapshot corruption.
@@ -577,7 +579,7 @@ Expected: replay is idempotent; docs cover every Section 17 deliverable; no norm
 1. Create a shared provider-neutral connector compliance suite covering active configuration, canonical/provider separation, stable identity, time provenance, rights snapshot, error classification, health, replay, and no prohibited fields.
 2. Create the complete Step 4.1 acceptance suite using fake transport, real SQLite temporary databases, injected clock/randomness, and representative fixtures.
 3. Trace every assertion group to AC-01 through AC-15 in test names or a manifest.
-4. Run duplicate and concurrent polls—including inverted observation/commit order—crash/failure injection, conditional validator/`304` flow, circuit breaker, CIK `404`, `429`, malformed data, exact amendments, seven-day bootstrap, and future-strategy substitution.
+4. Run duplicate and concurrent polls—including inverted observation/commit order—crash/failure injection, conditional validator/`304` flow, circuit breaker, CIK `404`, `429`, malformed data, exact amendments, seven-day bootstrap, subject/submitting CIK mismatch, safe SEC-relative primary-document paths, specific reason codes, and future-strategy substitution.
 5. Add a source scan preventing accidental analysis/translation/clustering/other-source modules in this increment.
 
 **Checkpoint:**
@@ -693,7 +695,7 @@ Do not combine a failing stage with unrelated cleanup. If a task exposes a desig
 | AC-09 | 11–12, 15 | Fake-clock limiter/retry and conditional-request/`304` acceptance |
 | AC-10 | 10–13, 15, 17 | `429`/`403`/`404`/failure/replay acceptance |
 | AC-11 | 3, 10, 13, 15 | Failure injection and checkpoint recovery |
-| AC-12 | 7, 9, 14, 18 | Representative fixture manifest and acceptance |
+| AC-12 | 6–9, 14, 18 | Representative fixture manifest, third-party submitter/relative-path fixtures, and acceptance |
 | AC-13 | 16–17 | CLI subprocess tests and targeted-pipeline proof |
 | AC-14 | 2, 6, 13–14 | Mock strategy substitution with no schema change |
 | AC-15 | 2, 9, 17–18 | Contract/source scan and scope review |

@@ -17,6 +17,8 @@ const databases: SqliteDatabase[] = [];
 
 const baseRow: SecFilingRow = {
   cik: "0000320193",
+  subjectCik: "0000320193",
+  submittingCik: "0000320193",
   issuerName: "Apple Inc.",
   accessionNumber: "0000320193-26-000001",
   filingDate: "2026-08-11",
@@ -114,6 +116,23 @@ describe("atomic SEC filing persistence", () => {
         "SELECT count(*) AS count FROM sec_filing_metadata",
       ),
     ).toEqual({ count: 1 });
+    expect(
+      database.get<{ issuer_metadata: string }>(
+        "SELECT issuer_metadata FROM sec_filing_metadata",
+      ),
+    ).toEqual({
+      issuer_metadata: JSON.stringify({
+        cik: "0000320193",
+        name: "Apple Inc.",
+        entityType: "operating",
+        sic: "3571",
+        sicDescription: "Electronic Computers",
+        tickers: ["AAPL"],
+        exchanges: ["Nasdaq"],
+        subjectCik: "0000320193",
+        submittingCik: "0000320193",
+      }),
+    });
     expect(
       database.get<{ decision: string }>(
         "SELECT decision FROM sec_accession_ledger",

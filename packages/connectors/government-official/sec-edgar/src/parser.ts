@@ -132,7 +132,7 @@ function parseRow(
     accessionNumber === null ||
     !/^\d{10}-\d{2}-\d{6}$/u.test(accessionNumber)
   ) {
-    reasons.push("INVALID_ACCESSION_NUMBER");
+    reasons.push("INVALID_ACCESSION");
   }
   const formValue = requiredString(raw.form);
   const form = formValue === null ? null : normalizeExactForm(formValue);
@@ -180,6 +180,8 @@ function parseRow(
   };
   return {
     cik,
+    subjectCik: cik,
+    submittingCik: accessionNumber.slice(0, 10),
     issuerName,
     accessionNumber,
     filingDate: optionalString(raw.filingDate),

@@ -2,9 +2,9 @@
 
 **Date:** 2026-08-12
 
-**Status:** Approved sections consolidated for final review
+**Status:** Approved; amended 2026-08-13 for subject/submitting CIK and archive-path compatibility
 
-**Implementation status:** Not started
+**Implementation status:** Deterministic implementation complete through Stage F; amended live-smoke compatibility fix pending approval
 
 ## 1. Objective and scope
 
@@ -28,14 +28,16 @@ https://data.sec.gov/submissions/CIK##########.json
 
 The CIK in the URL is digits-only and zero-padded to ten characters. Normal polling consumes `filings.recent`. Historical submission files referenced by the response are reserved for a later explicit backfill capability.
 
-The canonical filing URL is constructed from validated SEC components:
+The top-level CIK is the subject/issuer CIK for the company submissions snapshot. The first ten accession digits identify the submitting/login CIK and may identify the subject or a third-party filing agent. A valid mismatch is provenance, not an error. The canonical filing URL is constructed from validated SEC components:
 
 ```text
 https://www.sec.gov/Archives/edgar/data/
-{cik_without_leading_zeroes}/
+{subject_cik_without_leading_zeroes}/
 {accession_without_hyphens}/
 {primary_document}
 ```
+
+The archive owner segment uses the subject CIK, while the accession directory uses the complete accession with hyphens removed and therefore retains its submitting-CIK prefix. `primary_document` may be a strictly validated SEC-relative path inside that accession directory.
 
 This approach was selected over recent-filings-first discovery and per-CIK polling plus nightly bulk reconciliation. Those strategies can be added later behind a discovery port, but V1 avoids their additional operational complexity.
 
@@ -190,19 +192,19 @@ The scheduler also permits future priority or adaptive polling policies without 
 ### 5.1 Source item identity
 
 ```text
-identity_key = "sec-edgar" + "|" + cik_10_digit + "|" + accession_number
+identity_key = "sec-edgar" + "|" + subject_cik_10_digit + "|" + accession_number
 source_item_id = "sec_" + sha256(identity_key)
 ```
 
-Identity normalization requires a digits-only, ten-digit-padded CIK and a syntactically valid official hyphenated accession number. Identity never includes URL, title, form, ticker, timestamps, retrieval time, or mutable SEC metadata.
+Identity normalization requires a digits-only, ten-digit-padded subject CIK and a syntactically valid official hyphenated accession number. The accession's first ten digits are preserved separately as `submitting_cik`; they are not required to equal `subject_cik` and do not replace the filing's canonical company identity. Identity never includes URL, title, form, ticker, submitting CIK as a separate component, timestamps, retrieval time, or mutable SEC metadata.
 
 Repeated polling and future discovery strategies therefore converge on the same item. Changed metadata for an accession creates a version, not a new item. An amendment has a distinct accession and remains a distinct `SourceItem`.
 
-### 5.2 Immutable discovery receipt
+### 5.2 Unique discovery receipt with earliest-observation convergence
 
-The database enforces exactly one immutable discovery receipt per `(source_id, CIK, accession_number)` using a uniqueness constraint. After the parser has enough valid identity evidence, it performs a conflict-safe insert carrying the connector clock's observation time.
+The database enforces exactly one discovery receipt per `(source_id, subject CIK, accession_number)` using a uniqueness constraint. After the parser has enough valid identity evidence, it performs a conflict-safe insert carrying the connector clock's observation time.
 
-Concurrent workers attempting first discovery converge on the single committed receipt. A conflicting insert reads and uses the already persisted receipt and never overwrites it. The persisted receipt time becomes canonical `first_seen_at` and is preserved through retries, delayed filing transactions, quarantine, and replay.
+Concurrent workers attempting first discovery converge atomically on the single receipt and `stored_first_observed_at = min(existing_first_observed_at, candidate_observed_at)`. The value may move earlier and never later. The persisted receipt time becomes canonical `first_seen_at` and is preserved through retries, delayed filing transactions, quarantine, and replay.
 
 This receipt is not a `SourceItem`, version, or editorial record. It exists to preserve the first time the ingestion system observed the accession even if later processing fails. For a malformed row whose identity cannot be established, quarantine retains snapshot observation time and explicitly records that accession-level first-seen time could not be established.
 
@@ -216,7 +218,7 @@ This receipt is not a `SourceItem`, version, or editorial record. It exists to p
 | `source_id` | Stable Source Registry value `sec_edgar` |
 | delivery reference | Configured submissions endpoint record and discovery strategy |
 | `canonical_external_id` | Accession number |
-| provider identifiers | Accession number and CIK |
+| provider identifiers | Accession number and subject CIK |
 | `source_url` | Validated official SEC primary-document archive URL |
 | `published_at` | SEC `acceptanceDateTime` when valid; otherwise `filingDate` at day precision |
 | timestamp precision | `second` for acceptance time; `day` for filing date |
@@ -249,13 +251,15 @@ If acceptance time is absent or invalid but `filingDate` is valid, the connector
 
 ### 6.3 URL validation
 
-Canonical URL construction requires numeric CIK, valid accession syntax, accession/CIK consistency where determinable, and a nonempty primary-document filename. The filename may not contain path separators, traversal segments, a query, a fragment, or a foreign hostname. Missing or unsafe components cause quarantine rather than a guessed URL.
+Canonical URL construction requires a numeric subject CIK, valid accession syntax, and a nonempty safe SEC-relative primary-document path. It does not require the accession-prefix submitting CIK to equal the subject CIK. The archive path is rooted at the approved SEC origin and exact expected directory `/Archives/edgar/data/{subject_cik_without_leading_zeroes}/{accession_without_hyphens}/`.
+
+The primary-document path may contain legitimate relative path components. It must have no scheme or hostname, leading slash, empty/`.`/`..` segment, backslash, query, fragment, control character, encoded escape material, or normalization escape. The connector does not broadly URL-decode attacker-controlled input. After construction, the URL must remain on the approved SEC archive origin and under the expected accession directory. Failures use diagnostic reason codes `INVALID_ACCESSION`, `INVALID_SUBJECT_CIK`, `INVALID_PRIMARY_DOCUMENT_PATH`, or `INVALID_ARCHIVE_URL` rather than a combined identity/URL reason.
 
 ## 7. SEC-specific metadata
 
 A version-linked `SecFilingMetadata` record preserves SEC-specific values separately from the canonical core:
 
-- CIK and issuer/company name;
+- subject/issuer CIK, submitting/login CIK when derivable, and issuer/company name;
 - accession number and exact form;
 - filing date and acceptance datetime;
 - report date;
@@ -269,7 +273,7 @@ A version-linked `SecFilingMetadata` record preserves SEC-specific values separa
 - raw-row fingerprint; and
 - a rights-permitted diagnostic snapshot or raw reference.
 
-Ticker data remains issuer evidence and never becomes item identity. The connector emits CIK/name and available issuer evidence for downstream entity normalization. It does not duplicate a complete company submissions response in every filing record.
+Ticker data remains issuer evidence and never becomes item identity. The connector emits the subject CIK/name and available issuer evidence for downstream entity normalization. The submitting CIK remains SEC provenance/evidence and never remaps the filing's company identity. Both values fit the existing version-linked SEC issuer-metadata/evidence structure, so this amendment requires no canonical contract or schema migration. The connector does not duplicate a complete company submissions response in every filing record.
 
 Canonical packages cannot import or query SEC JSON fields directly.
 
@@ -497,12 +501,15 @@ Automated tests inject clocks, deterministic randomness, fake HTTP transports, a
 - Foreign 6-K and 20-F filings.
 - Registration, proxy, beneficial-ownership, and Forms 3, 4, and 5 fixtures.
 - Multiple issuers with different CIK and primary-document characteristics.
+- A subject CIK that differs from the accession-prefix submitting CIK.
+- Ownership-form primary documents with safe SEC-relative path components.
 - Null original language and null `effective_at`.
 - Provider-specific values remain outside canonical fields.
 
 ### 15.2 Identity and idempotency
 
 - Same CIK/accession always produces the same identity.
+- Subject/submitting CIK mismatch does not change or invalidate subject-based identity.
 - Retrieval time and metadata changes never alter identity.
 - Changed fingerprint creates a version, not a duplicate.
 - Different discovery strategies converge on the same identity.
@@ -556,6 +563,7 @@ Automated tests inject clocks, deterministic randomness, fake HTTP transports, a
 - Missing arrays and incompatible array lengths.
 - Invalid CIK or accession.
 - Unsafe primary-document paths.
+- Specific identity/path reason codes and expected-directory containment.
 - Missing issuer identity or publication evidence.
 - Isolatable record errors continue processing other rows.
 - Non-enumerable corruption enters snapshot quarantine.
@@ -622,4 +630,3 @@ The following remain outside this implementation:
 - event clustering and ticker/security mapping;
 - frontend and editorial features; and
 - production deployment itself.
-

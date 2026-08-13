@@ -5,6 +5,8 @@ import type { SecFilingRow, SecIssuerEvidence } from "../src/types.js";
 
 const row: SecFilingRow = {
   cik: "0000320193",
+  subjectCik: "0000320193",
+  submittingCik: "0000320193",
   issuerName: "Apple Inc.",
   accessionNumber: "0000320193-26-000001",
   filingDate: "2026-08-11",
@@ -35,14 +37,15 @@ const issuer: SecIssuerEvidence = {
 };
 
 function map(overrides: Partial<SecFilingRow> = {}) {
+  const mappedRow = { ...row, ...overrides };
   return mapSecFiling({
-    row: { ...row, ...overrides },
+    row: mappedRow,
     issuer,
     discoveryReceipt: {
       receiptId: "receipt-1",
       sourceId: "sec_edgar",
-      cik: row.cik,
-      accessionNumber: row.accessionNumber,
+      cik: mappedRow.cik,
+      accessionNumber: mappedRow.accessionNumber,
       firstObservedAt: "2026-08-11T17:45:05.000Z",
     },
     retrievedAt: "2026-08-11T17:45:07.000Z",
@@ -171,6 +174,8 @@ describe("SEC canonical mapping", () => {
     }
     expect(result.secMetadata).toMatchObject({
       cik: row.cik,
+      subjectCik: row.cik,
+      submittingCik: row.cik,
       issuerName: row.issuerName,
       accessionNumber: row.accessionNumber,
       filingForm: row.form,
@@ -195,6 +200,57 @@ describe("SEC canonical mapping", () => {
     expect(result.secMetadata).not.toHaveProperty(
       "completeSubmissionsResponse",
     );
+  });
+
+  it("maps third-party submitter provenance without changing subject identity", () => {
+    const result = map({
+      accessionNumber: "0001140361-26-025622",
+      submittingCik: "0001140361",
+      primaryDocument: "aapl-20260813.htm",
+    });
+    expect(result.kind).toBe("mapped");
+    if (result.kind !== "mapped") return;
+    expect(result.secMetadata).toMatchObject({
+      subjectCik: "0000320193",
+      submittingCik: "0001140361",
+      archiveUrl:
+        "https://www.sec.gov/Archives/edgar/data/320193/000114036126025622/aapl-20260813.htm",
+    });
+    expect(result.sourceItem.providerItemIdentifiers).toContainEqual({
+      namespace: "sec_cik",
+      value: "0000320193",
+    });
+    expect(result.entityEvidence).toContainEqual(
+      expect.objectContaining({
+        kind: "company",
+        namespace: "sec_cik",
+        value: "0000320193",
+      }),
+    );
+  });
+
+  it("maps safe ownership relative paths inside the expected accession directory", () => {
+    const result = map({
+      form: "4",
+      primaryDocument: "xslF345X06/wk-form4_123.xml",
+    });
+    expect(result.kind).toBe("mapped");
+    if (result.kind === "mapped") {
+      expect(result.sourceItem.sourceUrl).toBe(
+        "https://www.sec.gov/Archives/edgar/data/320193/000032019326000001/xslF345X06/wk-form4_123.xml",
+      );
+    }
+  });
+
+  it.each([
+    [{ cik: "invalid" }, "INVALID_SUBJECT_CIK"],
+    [{ accessionNumber: "invalid" }, "INVALID_ACCESSION"],
+    [{ primaryDocument: "../escape.xml" }, "INVALID_PRIMARY_DOCUMENT_PATH"],
+  ])("returns the specific mapper quarantine reason", (overrides, reason) => {
+    expect(map(overrides)).toEqual({
+      kind: "quarantine",
+      reasonCodes: [reason],
+    });
   });
 
   it("emits ticker and issuer facts as entity evidence, never item identity", () => {

@@ -46,6 +46,11 @@
       "file": "ownership-forms.json",
       "class": "insider ownership",
       "forms": ["3", "4", "5"]
+    },
+    {
+      "file": "third-party-submitter.json",
+      "class": "third-party submitter",
+      "forms": ["8-K"]
     }
   ]
 }

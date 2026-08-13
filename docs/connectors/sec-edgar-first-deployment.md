@@ -19,6 +19,8 @@ Do not run this gate until the complete deterministic release-candidate suite is
 - [ ] Run `poll-once --cik <CIK>` through the production pipeline.
 - [ ] Verify the configured User-Agent, endpoint, limiter, retry, validation, mapping, persistence, and checkpoint evidence.
 - [ ] Confirm canonical and SEC-specific records contain the expected provenance.
+- [ ] Confirm `subject_cik` remains issuer identity, `submitting_cik` matches the accession prefix when derivable, and a legitimate mismatch is not quarantined.
+- [ ] Confirm the archive URL remains under the subject CIK's expected accession directory, including any safe SEC-relative primary-document path.
 - [ ] Confirm no filing body, exhibit, historical submissions file, or unrelated endpoint was fetched.
 
 ## Expected evidence
@@ -36,4 +38,4 @@ Do not run this gate until the complete deterministic release-candidate suite is
 - [ ] Unset the live-access guard immediately.
 - [ ] Record any incompatibility before changing the approved connector design.
 
-This checklist documents the future gate only. Stage E does not execute it.
+This checklist governs the future Task 20 retry. It is opt-in and never executes in normal CI or tests.

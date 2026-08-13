@@ -28,7 +28,11 @@
       "size": [12345, 13456, 14567],
       "isXBRL": [0, 0, 0],
       "isInlineXBRL": [0, 0, 0],
-      "primaryDocument": ["form3.xml", "form4.xml", "form5.xml"],
+      "primaryDocument": [
+        "xslF345X06/form3.xml",
+        "xslF345X06/form4.xml",
+        "xslF345X06/form5.xml"
+      ],
       "primaryDocDescription": ["FORM 3", "FORM 4", "FORM 5"]
     },
     "files": []

@@ -32,6 +32,8 @@ export interface AcceptedSecFiling {
   readonly entityEvidence: readonly EntityEvidence[];
   readonly secMetadata: {
     readonly cik: string;
+    readonly subjectCik: string;
+    readonly submittingCik: string;
     readonly issuerName: string;
     readonly accessionNumber: string;
     readonly filingForm: string;

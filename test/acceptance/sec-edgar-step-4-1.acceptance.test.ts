@@ -347,6 +347,38 @@ describe("SEC EDGAR Step 4.1 deterministic acceptance", () => {
     );
   });
 
+  it("AC-02 preserves subject and third-party submitting CIK provenance without changing canonical subject identity", async () => {
+    const harness = await pollHarness([
+      response(fixture("third-party-submitter")),
+    ]);
+    expect(
+      await harness.poller.poll({ cik: "0000320193", pollRunId: "ac02-agent" }),
+    ).toMatchObject({ kind: "completed", counts: { accepted: 1 } });
+    expect(count(harness.database, "source_items")).toBe(1);
+    expect(
+      harness.database.get<{
+        readonly cik: string;
+        readonly archive_url: string;
+        readonly issuer_metadata: string;
+      }>("SELECT cik, archive_url, issuer_metadata FROM sec_filing_metadata"),
+    ).toEqual({
+      cik: "0000320193",
+      archive_url:
+        "https://www.sec.gov/Archives/edgar/data/320193/000114036126025622/aapl-20260811.htm",
+      issuer_metadata: JSON.stringify({
+        cik: "0000320193",
+        name: "Apple Inc.",
+        entityType: "operating",
+        sic: "3571",
+        sicDescription: "Electronic Computers",
+        tickers: ["AAPL"],
+        exchanges: ["Nasdaq"],
+        subjectCik: "0000320193",
+        submittingCik: "0001140361",
+      }),
+    });
+  });
+
   it("AC-03 converges repeated and concurrent identity to one item and one receipt", async () => {
     const harness = await pollHarness([
       response(fixture()),
@@ -800,6 +832,7 @@ describe("SEC EDGAR Step 4.1 deterministic acceptance", () => {
         "proxy filing",
         "beneficial ownership",
         "insider ownership",
+        "third-party submitter",
       ],
     );
     for (const entry of manifest.representativeFixtures) {

@@ -3,7 +3,14 @@ import { createHash } from "node:crypto";
 import { normalizeCik } from "./config.js";
 
 const ACCESSION_PATTERN = /^(\d{10})-(\d{2})-(\d{6})$/u;
-const SAFE_DOCUMENT_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/u;
+const SAFE_PATH_SEGMENT_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/u;
+const SEC_ARCHIVE_ORIGIN = "https://www.sec.gov";
+
+export type SecIdentityReasonCode =
+  | "INVALID_ACCESSION"
+  | "INVALID_SUBJECT_CIK"
+  | "INVALID_PRIMARY_DOCUMENT_PATH"
+  | "INVALID_ARCHIVE_URL";
 
 export interface SecIdentityEvidence {
   readonly cik: string;
@@ -23,9 +30,12 @@ export interface SecArchiveUrlEvidence {
 }
 
 export class SecIdentityError extends Error {
-  public constructor(message: string) {
+  public readonly reasonCode: SecIdentityReasonCode;
+
+  public constructor(reasonCode: SecIdentityReasonCode, message: string) {
     super(message);
     this.name = "SecIdentityError";
+    this.reasonCode = reasonCode;
   }
 }
 
@@ -41,18 +51,24 @@ export function buildOfficialSecArchiveUrl(
   evidence: SecArchiveUrlEvidence,
 ): string {
   const { cik, accessionDigits } = validateIdentityEvidence(evidence);
-  const document = evidence.primaryDocument;
+  const documentPath = validatePrimaryDocumentPath(evidence.primaryDocument);
+  const expectedDirectory = `/Archives/edgar/data/${String(Number(cik))}/${accessionDigits}/`;
+  const url = new URL(
+    `${expectedDirectory}${documentPath}`,
+    SEC_ARCHIVE_ORIGIN,
+  );
   if (
-    !SAFE_DOCUMENT_PATTERN.test(document) ||
-    document === "." ||
-    document === ".." ||
-    /[\\/?#%:\p{Cc}]/u.test(document)
+    url.origin !== SEC_ARCHIVE_ORIGIN ||
+    !url.pathname.startsWith(expectedDirectory) ||
+    url.search !== "" ||
+    url.hash !== ""
   ) {
     throw new SecIdentityError(
-      "Primary document is not a safe SEC archive filename",
+      "INVALID_ARCHIVE_URL",
+      "Constructed SEC archive URL escaped the expected accession directory",
     );
   }
-  return `https://www.sec.gov/Archives/edgar/data/${String(Number(cik))}/${accessionDigits}/${document}`;
+  return url.href;
 }
 
 function validateIdentityEvidence(evidence: {
@@ -65,18 +81,54 @@ function validateIdentityEvidence(evidence: {
 } {
   const cik = normalizeCik(evidence.cik);
   if (cik === null) {
-    throw new SecIdentityError("CIK is invalid");
+    throw new SecIdentityError("INVALID_SUBJECT_CIK", "Subject CIK is invalid");
   }
   const match = ACCESSION_PATTERN.exec(evidence.accessionNumber);
   if (match === null) {
-    throw new SecIdentityError("Accession number is invalid");
-  }
-  if (match[1] !== cik) {
-    throw new SecIdentityError("CIK does not match accession number");
+    throw new SecIdentityError(
+      "INVALID_ACCESSION",
+      "Accession number is invalid",
+    );
   }
   return {
     cik,
     accessionNumber: evidence.accessionNumber,
     accessionDigits: evidence.accessionNumber.replaceAll("-", ""),
   };
+}
+
+function validatePrimaryDocumentPath(value: string): string {
+  if (
+    value.length === 0 ||
+    value.startsWith("/") ||
+    value.endsWith("/") ||
+    value.includes("\\") ||
+    value.includes("?") ||
+    value.includes("#") ||
+    value.includes(":") ||
+    value.includes("%") ||
+    /\p{Cc}/u.test(value)
+  ) {
+    throw invalidPrimaryDocumentPath();
+  }
+  const segments = value.split("/");
+  if (
+    segments.some(
+      (segment) =>
+        segment === "" ||
+        segment === "." ||
+        segment === ".." ||
+        !SAFE_PATH_SEGMENT_PATTERN.test(segment),
+    )
+  ) {
+    throw invalidPrimaryDocumentPath();
+  }
+  return segments.join("/");
+}
+
+function invalidPrimaryDocumentPath(): SecIdentityError {
+  return new SecIdentityError(
+    "INVALID_PRIMARY_DOCUMENT_PATH",
+    "Primary document is not a safe SEC-relative path",
+  );
 }

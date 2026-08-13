@@ -39,6 +39,8 @@ export interface MapSecFilingInput {
 
 export interface SecFilingMetadataRecord {
   readonly cik: string;
+  readonly subjectCik: string;
+  readonly submittingCik: string;
   readonly issuerName: string;
   readonly accessionNumber: string;
   readonly filingForm: string;
@@ -54,7 +56,10 @@ export interface SecFilingMetadataRecord {
   readonly size: number | null;
   readonly isXbrl: boolean | null;
   readonly isInlineXbrl: boolean | null;
-  readonly issuerEvidence: SecIssuerEvidence;
+  readonly issuerEvidence: SecIssuerEvidence & {
+    readonly subjectCik: string;
+    readonly submittingCik: string;
+  };
   readonly archiveUrl: string;
   readonly deliveryEndpointId: string;
   readonly discoveryStrategy: string;
@@ -86,6 +91,7 @@ export function mapSecFiling(input: MapSecFilingInput): SecFilingMappingResult {
   if (publishedAt === null) {
     return { kind: "quarantine", reasonCodes: ["MISSING_PUBLICATION_TIME"] };
   }
+
   if (
     input.discoveryReceipt.sourceId !== "sec_edgar" ||
     input.discoveryReceipt.cik !== input.row.cik ||
@@ -101,7 +107,7 @@ export function mapSecFiling(input: MapSecFilingInput): SecFilingMappingResult {
     sourceUrl = buildOfficialSecArchiveUrl(input.row);
   } catch (error: unknown) {
     if (error instanceof SecIdentityError) {
-      return { kind: "quarantine", reasonCodes: ["INVALID_IDENTITY_OR_URL"] };
+      return { kind: "quarantine", reasonCodes: [error.reasonCode] };
     }
     throw error;
   }
@@ -193,6 +199,8 @@ export function mapSecFiling(input: MapSecFilingInput): SecFilingMappingResult {
   const entityEvidence = createEntityEvidence(input.issuer);
   const secMetadata: SecFilingMetadataRecord = {
     cik: input.row.cik,
+    subjectCik: input.row.subjectCik,
+    submittingCik: input.row.submittingCik,
     issuerName: input.row.issuerName,
     accessionNumber: input.row.accessionNumber,
     filingForm: input.row.form,
@@ -208,7 +216,11 @@ export function mapSecFiling(input: MapSecFilingInput): SecFilingMappingResult {
     size: input.row.size,
     isXbrl: input.row.isXbrl,
     isInlineXbrl: input.row.isInlineXbrl,
-    issuerEvidence: input.issuer,
+    issuerEvidence: {
+      ...input.issuer,
+      subjectCik: input.row.subjectCik,
+      submittingCik: input.row.submittingCik,
+    },
     archiveUrl: sourceUrl,
     deliveryEndpointId: input.deliveryEndpointId,
     discoveryStrategy: input.discoveryStrategy,

@@ -1,0 +1,28 @@
+{
+  "cik": "320193",
+  "entityType": "operating",
+  "sic": "3571",
+  "sicDescription": "Electronic Computers",
+  "name": "Apple Inc.",
+  "tickers": ["AAPL"],
+  "exchanges": ["Nasdaq"],
+  "filings": {
+    "recent": {
+      "accessionNumber": ["0001140361-26-025622"],
+      "filingDate": ["2026-08-11"],
+      "reportDate": ["2026-08-11"],
+      "acceptanceDateTime": ["2026-08-11T10:15:30.000Z"],
+      "act": ["34"],
+      "form": ["8-K"],
+      "fileNumber": ["001-36743"],
+      "filmNumber": ["261234567"],
+      "items": ["8.01,9.01"],
+      "size": [23456],
+      "isXBRL": [1],
+      "isInlineXBRL": [1],
+      "primaryDocument": ["aapl-20260811.htm"],
+      "primaryDocDescription": ["FORM 8-K"]
+    },
+    "files": []
+  }
+}

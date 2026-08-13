@@ -146,6 +146,8 @@ describe("provider-neutral SEC discovery contract", () => {
       },
       filing: {
         cik: "0000320193",
+        subjectCik: "0000320193",
+        submittingCik: "0000320193",
         issuerName: "Apple Inc.",
         accessionNumber: "0000320193-26-000001",
         filingDate: "2026-08-11",

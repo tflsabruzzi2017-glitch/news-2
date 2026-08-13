@@ -52,7 +52,11 @@ export type {
   SecDiscoveryProducer,
   SecDiscoveryResult,
 } from "./discovery.js";
-export type { SecArchiveUrlEvidence, SecIdentityEvidence } from "./identity.js";
+export type {
+  SecArchiveUrlEvidence,
+  SecIdentityEvidence,
+  SecIdentityReasonCode,
+} from "./identity.js";
 export { mapSecFiling } from "./mapper.js";
 export type {
   DiscoveryReceiptEvidence,

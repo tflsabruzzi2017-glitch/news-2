@@ -10,6 +10,8 @@ export interface SecIssuerEvidence {
 
 export interface SecFilingRow {
   readonly cik: string;
+  readonly subjectCik: string;
+  readonly submittingCik: string;
   readonly issuerName: string;
   readonly accessionNumber: string;
   readonly filingDate: string | null;

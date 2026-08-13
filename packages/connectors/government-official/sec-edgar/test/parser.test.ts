@@ -24,6 +24,7 @@ describe("SEC submissions snapshot parser", () => {
     ["proxy-filing", ["DEF 14A"]],
     ["beneficial-ownership", ["SC 13D", "SC 13G"]],
     ["ownership-forms", ["3", "4", "5"]],
+    ["third-party-submitter", ["8-K"]],
   ])("enumerates representative %s filings", (name, expectedForms) => {
     const result = parseSecSubmissionsSnapshot(fixture(name));
 
@@ -39,6 +40,32 @@ describe("SEC submissions snapshot parser", () => {
         /^sha256:[a-f0-9]{64}$/u.test(row.rawRowFingerprint),
       ),
     ).toBe(true);
+  });
+
+  it("preserves a third-party submitting CIK separately from the subject CIK", () => {
+    const result = parseSecSubmissionsSnapshot(
+      fixture("third-party-submitter"),
+    );
+    expect(result.kind).toBe("enumerated");
+    if (result.kind !== "enumerated") return;
+    expect(result.issuer.cik).toBe("0000320193");
+    expect(result.rows[0]).toMatchObject({
+      cik: "0000320193",
+      subjectCik: "0000320193",
+      submittingCik: "0001140361",
+      accessionNumber: "0001140361-26-025622",
+    });
+  });
+
+  it("preserves safe SEC-relative ownership primary-document paths", () => {
+    const result = parseSecSubmissionsSnapshot(fixture("ownership-forms"));
+    expect(result.kind).toBe("enumerated");
+    if (result.kind !== "enumerated") return;
+    expect(result.rows.map((row) => row.primaryDocument)).toEqual([
+      "xslF345X06/form3.xml",
+      "xslF345X06/form4.xml",
+      "xslF345X06/form5.xml",
+    ]);
   });
 
   it("retains issuer evidence once without copying the full snapshot per row", () => {
@@ -80,9 +107,7 @@ describe("SEC submissions snapshot parser", () => {
     expect(result.rows).toHaveLength(2);
     expect(result.malformedRows).toHaveLength(1);
     expect(result.malformedRows[0]?.index).toBe(1);
-    expect(result.malformedRows[0]?.reasonCodes).toContain(
-      "INVALID_ACCESSION_NUMBER",
-    );
+    expect(result.malformedRows[0]?.reasonCodes).toContain("INVALID_ACCESSION");
     expect(result.malformedRows[0]?.reasonCodes).toContain("INVALID_SIZE");
   });
 
