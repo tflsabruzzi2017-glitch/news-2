@@ -6,11 +6,17 @@ export {
 } from "./database.js";
 export { migrateDatabase } from "./migrate.js";
 export {
+  type AcceptedFedArtifact,
   type FedArtifactLedgerRecord,
+  type FedAcceptedPersistenceResult,
   type FedDiscoveryReceipt,
   type FedDiscoveryReceiptCandidate,
   type FedDiscoveryReceiptKey,
   type FedIngestionRepository,
+  type FilteredFedOtherArtifact,
+  type QuarantinedFedArtifact,
+  type StoredFedFilterDecision,
+  SqliteFedIngestionStore,
 } from "./fed-ingestion-store.js";
 export {
   type FedCompleteScopePollInput,
