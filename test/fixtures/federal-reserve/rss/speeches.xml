@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Federal Reserve Board - Speeches</title>
+    <link>https://www.federalreserve.gov/</link>
+    <language>en-us</language>
+    <item>
+      <title>Financial stability and the economic outlook</title>
+      <link>https://www.federalreserve.gov/newsevents/speech/example20260816a.htm</link>
+      <guid isPermaLink="true">https://www.federalreserve.gov/newsevents/speech/example20260816a.htm</guid>
+      <author>Governor Example</author>
+      <category>Speech</category>
+      <pubDate>Sun, 16 Aug 2026 16:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

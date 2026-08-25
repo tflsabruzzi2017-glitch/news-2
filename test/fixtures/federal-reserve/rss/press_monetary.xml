@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Federal Reserve Board - Monetary Policy</title>
+    <link>https://www.federalreserve.gov/</link>
+    <language>en-us</language>
+    <item>
+      <title>Federal Reserve issues FOMC statement</title>
+      <link>https://www.federalreserve.gov/newsevents/pressreleases/monetary20260819a.htm</link>
+      <guid isPermaLink="false">FRB:press:monetary20260819a</guid>
+      <category>Monetary Policy</category>
+      <description>Official monetary-policy announcement.</description>
+      <pubDate>Wed, 19 Aug 2026 18:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Federal Reserve issues FOMC statement</title>
+      <link>https://www.federalreserve.gov/newsevents/pressreleases/monetary20260819a.htm</link>
+      <guid isPermaLink="false">FRB:press:monetary20260819a</guid>
+      <category>Monetary Policy</category>
+      <description>Duplicate official feed observation.</description>
+      <pubDate>Wed, 19 Aug 2026 18:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

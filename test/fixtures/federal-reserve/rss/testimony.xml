@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Federal Reserve Board - Testimony</title>
+    <link>https://www.federalreserve.gov/</link>
+    <language>en-us</language>
+    <item>
+      <title>Supervision and regulation testimony</title>
+      <link>https://www.federalreserve.gov/newsevents/testimony/example20260815a.htm</link>
+      <guid isPermaLink="false">FRB:testimony:example20260815a</guid>
+      <author>Vice Chair Example</author>
+      <category>Testimony</category>
+    </item>
+  </channel>
+</rss>

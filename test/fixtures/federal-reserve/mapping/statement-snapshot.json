@@ -1,0 +1,15 @@
+{
+  "source_item_id": "fed_b4c9df21e5769b8f1cae4cf20483863fa0900c13694f3403b01ae8b6c0a80bf5",
+  "source_id": "federal_reserve_board",
+  "canonical_external_id": "fed:fomc:2026-07-28_2026-07-29:statement",
+  "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+  "published_at": "2026-07-29T18:00:00.000Z",
+  "publication_origin": "fed_artifact_page_release_datetime",
+  "updated_at": "2026-07-29T18:05:00.000Z",
+  "first_seen_at": "2026-07-29T17:59:59.000Z",
+  "retrieved_at": "2026-08-25T02:30:00.000Z",
+  "original_language": "en",
+  "headline": "Federal Reserve issues FOMC statement",
+  "author": "Federal Open Market Committee",
+  "rights_policy_snapshot_id": "rights:federal-reserve:v1"
+}

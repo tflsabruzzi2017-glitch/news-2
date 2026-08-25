@@ -1,0 +1,31 @@
+[
+  {
+    "case": "fomc_statement",
+    "basis": "fomc_meeting_artifact",
+    "meeting_key": "2026-07-28_2026-07-29",
+    "artifact_type": "statement",
+    "discriminator": null,
+    "expected": "fed:fomc:2026-07-28_2026-07-29:statement"
+  },
+  {
+    "case": "fomc_press_conference_discriminator",
+    "basis": "fomc_meeting_artifact",
+    "meeting_key": "2026-07-28_2026-07-29",
+    "artifact_type": "press_conference",
+    "discriminator": "opening-materials",
+    "expected": "fed:fomc:2026-07-28_2026-07-29:press_conference:opening-materials"
+  },
+  {
+    "case": "stable_official_identifier",
+    "basis": "official_identifier",
+    "namespace": "federal_reserve_rss_guid",
+    "value": "FRB:press:monetary20260819a",
+    "expected": "fed:official:federal_reserve_rss_guid:faed767df1f947785bd8c01ff7672e7435da3f7b1e30583fc1e957999a466143"
+  },
+  {
+    "case": "canonical_url_fallback",
+    "basis": "canonical_url_fallback",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20260818a.htm?source=board",
+    "expected": "fed:url:3886a30fd887356e8f41c6196616fa3066beb484725f82a2912dd4d553886b3f"
+  }
+]

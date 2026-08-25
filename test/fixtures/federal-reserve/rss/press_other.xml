@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Federal Reserve Board - Other Announcements</title>
+    <link>https://www.federalreserve.gov/</link>
+    <language>en-us</language>
+    <item>
+      <title>Federal Reserve provides an update on a liquidity facility</title>
+      <link>https://www.federalreserve.gov/newsevents/pressreleases/other20260817a.htm</link>
+      <guid isPermaLink="false">FRB:press:other20260817a</guid>
+      <category>Credit and Liquidity Programs and the Balance Sheet</category>
+      <pubDate>Mon, 17 Aug 2026 09:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Federal Reserve announces routine personnel appointment</title>
+      <link>https://www.federalreserve.gov/newsevents/pressreleases/other20260817b.htm</link>
+      <guid isPermaLink="false">FRB:press:other20260817b</guid>
+      <category>Other Announcements</category>
+      <pubDate>Mon, 17 Aug 2026 15:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

@@ -1,5 +1,6 @@
 import type {
   DiscoveredSourceItem,
+  EvidenceValue,
   ProvenancedTimestamp,
 } from "../../../../contracts/src/index.js";
 
@@ -168,6 +169,8 @@ export interface FedDiscoveredArtifact
     | "retrievedAt"
   > {
   readonly scopeKey: FedScopeKey;
+  readonly artifactType: FedArtifactType;
+  readonly rssCategory: string | null;
   readonly discoveryEvidence: readonly FedDiscoveryEvidence[];
   readonly officialIdentifiers: readonly FedOfficialIdentifier[];
   readonly identityCandidates: readonly FedIdentityCandidate[];
@@ -175,11 +178,75 @@ export interface FedDiscoveredArtifact
   readonly representations: readonly FedArtifactRepresentation[];
   readonly meetingMetadata: FedMeetingMetadata | null;
   readonly publicationTimeEvidence: readonly FedPublicationTimeEvidence[];
+  readonly publicationTimeAbsenceReason: string | null;
   readonly updateTimeEvidence: readonly FedUpdateTimeEvidence[];
   readonly rawMetadataReferences: readonly FedRawMetadataReference[];
 }
+
+export interface FedMalformedDiscoveryEntry {
+  readonly index: number;
+  readonly reasonCodes: readonly string[];
+  readonly safeEntryFingerprint: string;
+}
+
+export type FedRssParseResult =
+  | {
+      readonly kind: "enumerated";
+      readonly artifacts: readonly FedDiscoveredArtifact[];
+      readonly malformedEntries: readonly FedMalformedDiscoveryEntry[];
+      readonly responseFingerprint: string;
+    }
+  | {
+      readonly kind: "snapshot_corrupt";
+      readonly reasonCodes: readonly string[];
+      readonly responseFingerprint: string;
+    };
+
+export type FedCalendarParseResult =
+  | {
+      readonly kind: "enumerated";
+      readonly artifacts: readonly FedDiscoveredArtifact[];
+      readonly malformedEntries: readonly FedMalformedDiscoveryEntry[];
+      readonly outOfBoundsCount: number;
+      readonly responseFingerprint: string;
+    }
+  | {
+      readonly kind: "snapshot_corrupt";
+      readonly reasonCodes: readonly string[];
+      readonly responseFingerprint: string;
+    };
+
+export interface FedArtifactPageMetadata {
+  readonly canonicalUrl: string;
+  readonly representations: readonly FedArtifactRepresentation[];
+  readonly publicationTimeEvidence: FedPublicationTimeEvidence | null;
+  readonly updateTimeEvidence: FedUpdateTimeEvidence | null;
+  readonly languageEvidence: EvidenceValue<string>;
+  readonly headlineEvidence: EvidenceValue<string>;
+  readonly authorEvidence: EvidenceValue<string>;
+  readonly ignoredExternalRepresentationCount: number;
+  readonly rawMetadataReference: FedRawMetadataReference;
+}
+
+export type FedArtifactPageMetadataResult =
+  | ({ readonly kind: "parsed" } & FedArtifactPageMetadata)
+  | {
+      readonly kind: "malformed";
+      readonly reasonCodes: readonly string[];
+      readonly safePageFingerprint: string;
+    };
 
 export interface FedResolvedArtifact
   extends Omit<FedDiscoveredArtifact, "resolvedIdentity"> {
   readonly resolvedIdentity: FedResolvedArtifactIdentity;
 }
+
+export type FedIdentityResolutionResult =
+  | {
+      readonly kind: "resolved";
+      readonly artifact: FedResolvedArtifact;
+    }
+  | {
+      readonly kind: "quarantine";
+      readonly reasonCodes: readonly string[];
+    };

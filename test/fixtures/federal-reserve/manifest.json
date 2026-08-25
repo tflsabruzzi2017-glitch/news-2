@@ -1,0 +1,69 @@
+{
+  "rss": {
+    "press_monetary.xml": [
+      "monetary_policy_release",
+      "stable_publisher_identifier",
+      "exact_pub_date",
+      "explicit_language",
+      "duplicate_discovery"
+    ],
+    "fomc-overlap.xml": ["rss_calendar_same_artifact"],
+    "press_bcreg.xml": ["banking_regulatory_policy", "url_fallback"],
+    "press_other.xml": ["matched_other", "unmatched_other"],
+    "speeches.xml": ["speech", "explicit_author"],
+    "testimony.xml": ["testimony", "missing_publication_evidence"],
+    "malformed-item.xml": ["valid_sibling", "malformed_item"],
+    "malformed-structure.xml": ["malformed_rss_structure"],
+    "unsafe-url.xml": ["unsafe_non_fed_url"]
+  },
+  "calendar": {
+    "fomc-calendar.html": [
+      "statement",
+      "implementation_note",
+      "summary_of_economic_projections",
+      "minutes_released_after_meeting",
+      "press_conference",
+      "strategy_statement",
+      "html_pdf_alternates",
+      "same_type_discriminator",
+      "current_previous_year_bounds",
+      "year_boundary_release"
+    ],
+    "malformed-calendar.html": ["malformed_official_structure"]
+  },
+  "page_metadata": {
+    "statement.html": [
+      "explicit_release_datetime",
+      "explicit_update_datetime",
+      "canonical_and_pdf_representation",
+      "explicit_language",
+      "external_media_ignored"
+    ],
+    "minutes.html": ["minutes_release_after_meeting"],
+    "malformed-page.html": ["unsafe_canonical_url"]
+  },
+  "identity": {
+    "identity-vectors.json": [
+      "fomc_meeting_artifact",
+      "official_discriminator",
+      "stable_official_identifier",
+      "canonical_url_fallback"
+    ]
+  },
+  "time": {
+    "bootstrap-vectors.json": [
+      "inclusive_seven_day_boundary",
+      "outside_boundary",
+      "minutes_old_meeting_recent_release",
+      "year_boundary",
+      "retrieval_time_ignored"
+    ]
+  },
+  "mapping": {
+    "statement-snapshot.json": [
+      "canonical_provider_separation",
+      "publication_and_update_provenance",
+      "explicit_entities"
+    ]
+  }
+}

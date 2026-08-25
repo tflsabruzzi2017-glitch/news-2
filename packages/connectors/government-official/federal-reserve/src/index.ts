@@ -1,4 +1,10 @@
 export * from "./config.js";
+export * from "./identity.js";
+export * from "./mapper.js";
+export * from "./parser-calendar.js";
+export * from "./parser-page-metadata.js";
+export * from "./parser-rss.js";
+export * from "./time-evidence.js";
 export {
   FED_IDENTITY_BASES,
   FED_PROCESSING_OUTCOMES,

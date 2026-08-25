@@ -1,0 +1,42 @@
+[
+  {
+    "case": "inclusive_boundary",
+    "as_of": "2026-08-25T23:00:00.000Z",
+    "published_at": "2026-08-18T00:00:00.000Z",
+    "meeting_date": "2026-08-18",
+    "retrieved_at": "2026-08-25T23:00:00.000Z",
+    "expected": "eligible"
+  },
+  {
+    "case": "outside_boundary",
+    "as_of": "2026-08-25T23:00:00.000Z",
+    "published_at": "2026-08-17T23:59:59.000Z",
+    "meeting_date": "2026-08-25",
+    "retrieved_at": "2026-08-25T23:00:00.000Z",
+    "expected": "outside_bootstrap"
+  },
+  {
+    "case": "minutes_old_meeting_recent_release",
+    "as_of": "2026-08-25T23:00:00.000Z",
+    "published_at": "2026-08-20T18:00:00.000Z",
+    "meeting_date": "2026-07-28",
+    "retrieved_at": "2026-08-25T23:00:00.000Z",
+    "expected": "eligible"
+  },
+  {
+    "case": "year_boundary",
+    "as_of": "2026-01-07T23:00:00.000Z",
+    "published_at": "2026-01-01T00:00:00.000Z",
+    "meeting_date": "2025-12-16",
+    "retrieved_at": "2026-01-07T23:00:00.000Z",
+    "expected": "eligible"
+  },
+  {
+    "case": "retrieval_time_ignored",
+    "as_of": "2026-08-25T23:00:00.000Z",
+    "published_at": "2001-01-01T00:00:00.000Z",
+    "meeting_date": "2026-08-25",
+    "retrieved_at": "2026-08-25T23:00:00.000Z",
+    "expected": "outside_bootstrap"
+  }
+]

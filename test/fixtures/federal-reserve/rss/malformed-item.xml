@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Federal Reserve Board - Speeches</title>
+    <link>https://www.federalreserve.gov/</link>
+    <language>en-us</language>
+    <item>
+      <title>Valid sibling speech</title>
+      <link>https://www.federalreserve.gov/newsevents/speech/example20260814a.htm</link>
+      <guid isPermaLink="false">FRB:speech:example20260814a</guid>
+      <pubDate>Fri, 14 Aug 2026 12:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Malformed item without an official link</title>
+      <guid isPermaLink="false">FRB:speech:missing-link</guid>
+      <pubDate>Fri, 14 Aug 2026 13:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
