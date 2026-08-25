@@ -203,6 +203,15 @@ export class SqliteFedSchedulerStore implements FedSchedulerRepository {
     );
   }
 
+  public releaseWorkerLeases(sourceId: string, workerId: string): void {
+    this.database.run(
+      `UPDATE fed_endpoint_health SET lease_owner = NULL, lease_expires_at = NULL,
+         updated_at = ?
+       WHERE source_id = ? AND lease_owner = ?`,
+      [this.clock.now(), sourceId, workerId],
+    );
+  }
+
   public recordSuccess(input: FedCompleteScopePollInput): void {
     inTransaction(this.database, () => {
       this.database.run(
