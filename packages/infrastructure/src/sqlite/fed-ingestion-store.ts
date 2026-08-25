@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type {
   DeadLetterJob,
   EntityEvidence,
+  ProvenancedTimestamp,
   QuarantineRecord,
   ReplayState,
   SourceItem,
@@ -103,6 +104,9 @@ export interface FedIngestionRepository {
   findArtifactLedger(
     key: FedDiscoveryReceiptKey,
   ): FedArtifactLedgerRecord | null;
+  findCurrentPublishedAt(
+    key: FedDiscoveryReceiptKey,
+  ): ProvenancedTimestamp | null;
   persistAcceptedArtifact(
     artifact: AcceptedFedArtifact,
   ): FedAcceptedPersistenceResult;
@@ -282,6 +286,39 @@ export class SqliteFedIngestionStore implements FedIngestionRepository {
           firstObservedAt: row.first_observed_at,
           lastObservedAt: row.last_observed_at,
         };
+  }
+
+  public findCurrentPublishedAt(
+    key: FedDiscoveryReceiptKey,
+  ): ProvenancedTimestamp | null {
+    const row = this.database.get<{
+      readonly published_at: string | null;
+      readonly published_at_precision: ProvenancedTimestamp["precision"] | null;
+      readonly published_at_timezone: string | null;
+      readonly publication_time_origin: string | null;
+    }>(
+      `SELECT item.published_at, item.published_at_precision,
+              item.published_at_timezone, item.publication_time_origin
+       FROM fed_artifact_ledger AS ledger
+       JOIN source_items AS item ON item.source_item_id = ledger.source_item_id
+       WHERE ledger.source_id = ? AND ledger.artifact_external_key = ?`,
+      [key.sourceId, key.artifactExternalKey],
+    );
+    if (
+      row?.published_at === null ||
+      row?.published_at === undefined ||
+      row.published_at_precision === null ||
+      row.published_at_timezone === null ||
+      row.publication_time_origin === null
+    ) {
+      return null;
+    }
+    return {
+      value: row.published_at,
+      precision: row.published_at_precision,
+      timezone: row.published_at_timezone,
+      origin: row.publication_time_origin,
+    };
   }
 
   public persistAcceptedArtifact(
