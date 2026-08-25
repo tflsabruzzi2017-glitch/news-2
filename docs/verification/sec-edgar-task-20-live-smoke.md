@@ -1,12 +1,56 @@
 # SEC EDGAR Task 20 live-smoke evidence
 
-## Result
+## Final result after approved compatibility retry
+
+**PASS — Task 20 operational acceptance satisfied at compatibility commit `947f953`**
+
+The project owner approved the deterministic subject/submitting-CIK and safe-relative-path amendment, then authorized an Apple-only live retry. Two targeted polls completed through `sec_edgar_production_pipeline_v1`. The first accepted a current Form 4 whose subject and submitting CIKs differ and whose primary document is a safe relative path. The second converged on the same canonical item and version as unchanged.
+
+### Retry operator record
+
+| Field | Evidence |
+| --- | --- |
+| UTC timestamp | 2026-08-25T11:18:30.972Z to 2026-08-25T11:19:19.821Z |
+| Connector commit | `947f95362f40a3709a5026e57e96e70be99cef5e` |
+| Operator | Codex, under explicit project-owner authorization |
+| Reviewer | Project owner; final SEC Step 4.1 approval pending |
+| Selected CIK | Apple Inc. — `0000320193` |
+| Endpoint | `https://data.sec.gov/submissions/CIK0000320193.json` |
+| Pipeline | `sec_edgar_production_pipeline_v1` |
+| User-Agent | `US Market News <t***@gmail.com>` |
+| Live request count | 2 targeted submissions requests; no other endpoint requested |
+| HTTP outcomes | 200, then 200; no retry/access-policy failure |
+| Limiter | 2 requests/second, burst 1, shared persisted SEC budget |
+| Validators | Neither response supplied ETag or Last-Modified; absence accepted |
+| First poll | completed: 1 accepted, 1,000 filtered, 0 quarantined, 0 versioned |
+| Second poll | completed: 1 unchanged, 1,000 filtered, 0 quarantined, 0 versioned |
+| Checkpoint | Advanced durably to second run `poll-0000320193-mt8koe08` |
+| Bootstrap | complete; unchanged seven-day boundary `2026-08-18T00:00:00.000Z` |
+| Durable records | 1 item, 1 version, 1 observation, 1 SEC metadata row, 3 entity-evidence rows |
+| Ingestion state | 762 discovery receipts; 1,001 ledger rows; 0 quarantine; 0 dead letter |
+| Health | healthy; zero consecutive failures; circuit allowed; no open breaker or pause |
+
+### Live compatibility evidence
+
+The accepted filing was accession `0001140361-26-033928`, Form 4. Its canonical provider identifiers retained accession plus Apple subject CIK `0000320193`; no canonical provider identifier remapped the company to the submitting CIK. SEC-specific issuer metadata retained both `subjectCik=0000320193` and `submittingCik=0001140361`, and the submitting value exactly matched the accession prefix.
+
+The SEC-provided primary document was `xslF345X06/form4.xml`. The connector generated and persisted this contained official URL:
+
+```text
+https://www.sec.gov/Archives/edgar/data/320193/000114036126033928/xslF345X06/form4.xml
+```
+
+The URL matched the exact expected subject archive owner, accession directory, and safe relative path. No identity/path validation reason occurred. The quarantine-reason distribution was empty on both polls.
+
+After the second poll, `PRAGMA foreign_key_check` returned no rows and `PRAGMA integrity_check` returned `ok`. The isolated live flag was scoped to the two poll subprocesses only. Offline validation, health inspection, and database inspection ran with live access unset. The full-contact configuration and isolated SQLite/WAL/SHM files were removed after recording redacted evidence.
+
+## Initial attempt result
 
 **FAIL — implementation incompatibility recorded; operational readiness not granted**
 
 The gate was stopped after the first targeted poll. The second poll was intentionally not run because the first poll created no canonical item or version and produced an unexpected filing-quarantine backlog.
 
-## Operator record
+## Initial-attempt operator record
 
 | Field                | Evidence                                                                    |
 | -------------------- | --------------------------------------------------------------------------- |
@@ -64,7 +108,7 @@ The poll and checkpoint were durable and health was `healthy`, with zero consecu
 
 The incompatible rows prove that an accession's submitting CIK can differ from the subject CIK of the per-company snapshot. This is legitimate SEC data, not malformed provenance. The implementation incompatibility and stop decision are recorded in `docs/superpowers/specs/2026-08-12-sec-edgar-connector-incompatibility.md`.
 
-The project owner subsequently approved a narrow compatibility amendment. Its deterministic implementation preserves subject-based canonical identity, records the accession-prefix submitting CIK as SEC provenance, and safely supports relative primary-document paths. This document remains the immutable evidence of the first failed live attempt; no live retry has occurred and operational readiness remains pending separate approval.
+The project owner subsequently approved a narrow compatibility amendment. Its deterministic implementation preserves subject-based canonical identity, records the accession-prefix submitting CIK as SEC provenance, and safely supports relative primary-document paths. The section above preserves the immutable evidence of this first failed attempt; the later authorized retry and final PASS are recorded at the top of this document.
 
 ## Cleanup
 
