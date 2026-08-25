@@ -1,4 +1,6 @@
 export * from "./config.js";
+export * from "./client.js";
+export * from "./access-policy.js";
 export * from "./identity.js";
 export * from "./mapper.js";
 export * from "./parser-calendar.js";

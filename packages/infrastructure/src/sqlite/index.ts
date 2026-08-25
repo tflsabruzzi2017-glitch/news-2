@@ -13,9 +13,13 @@ export {
   type FedIngestionRepository,
 } from "./fed-ingestion-store.js";
 export {
+  type FedCompleteScopePollInput,
+  type FedDueScope,
   type FedSchedulerRepository,
+  type FedScopeClaim,
   type FedScopeHealthRecord,
   type FedScopeKeyReference,
+  SqliteFedSchedulerStore,
 } from "./fed-scheduler-store.js";
 export {
   type RateLimiterTime,
