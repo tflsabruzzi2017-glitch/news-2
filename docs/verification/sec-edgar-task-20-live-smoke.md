@@ -2,7 +2,7 @@
 
 ## Final result after approved compatibility retry
 
-**PASS — Task 20 operational acceptance satisfied at compatibility commit `947f953`**
+**PASS — Task 20 operational acceptance satisfied by connector commit `947f953`; final Step 4.1 approval recorded at operational acceptance commit `b6d0755`**
 
 The project owner approved the deterministic subject/submitting-CIK and safe-relative-path amendment, then authorized an Apple-only live retry. Two targeted polls completed through `sec_edgar_production_pipeline_v1`. The first accepted a current Form 4 whose subject and submitting CIKs differ and whose primary document is a safe relative path. The second converged on the same canonical item and version as unchanged.
 
@@ -13,7 +13,7 @@ The project owner approved the deterministic subject/submitting-CIK and safe-rel
 | UTC timestamp | 2026-08-25T11:18:30.972Z to 2026-08-25T11:19:19.821Z |
 | Connector commit | `947f95362f40a3709a5026e57e96e70be99cef5e` |
 | Operator | Codex, under explicit project-owner authorization |
-| Reviewer | Project owner; final SEC Step 4.1 approval pending |
+| Reviewer | Project owner; final SEC Step 4.1 approval granted at `b6d0755` |
 | Selected CIK | Apple Inc. — `0000320193` |
 | Endpoint | `https://data.sec.gov/submissions/CIK0000320193.json` |
 | Pipeline | `sec_edgar_production_pipeline_v1` |

@@ -1,5 +1,7 @@
 # SEC EDGAR Connector — Step 4.1
 
+**Status:** FIRST-DEPLOYMENT READY at operational acceptance commit `b6d0755`. Do not extend or alter approved behavior without a separately approved bug fix or future feature.
+
 ## Scope
 
 This connector ingests filing metadata as news-source items. It does not download filing bodies or exhibits and performs no analysis, summarization, translation, clustering, sentiment, materiality scoring, prediction, recommendation, or investment advice.

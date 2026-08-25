@@ -2,9 +2,9 @@
 
 **Date:** 2026-08-12
 
-**Status:** Approved; amended 2026-08-13 for subject/submitting CIK and archive-path compatibility
+**Status:** Approved and FIRST-DEPLOYMENT READY at operational acceptance commit `b6d0755`
 
-**Implementation status:** Deterministic implementation complete through Stage F; amended live-smoke compatibility fix pending approval
+**Implementation status:** Step 4.1 complete. Approved behavior is frozen unless changed by a separately approved bug fix or future feature.
 
 ## 1. Objective and scope
 

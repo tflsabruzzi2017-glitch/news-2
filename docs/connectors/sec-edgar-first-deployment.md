@@ -1,5 +1,7 @@
 # SEC EDGAR First-Deployment Checklist
 
+**Status:** Completed. Step 4.1 received final operational approval at commit `b6d0755`.
+
 Do not run this gate until the complete deterministic release-candidate suite is green.
 
 ## Prerequisites
@@ -38,4 +40,4 @@ Do not run this gate until the complete deterministic release-candidate suite is
 - [ ] Unset the live-access guard immediately.
 - [ ] Record any incompatibility before changing the approved connector design.
 
-This checklist governs the future Task 20 retry. It is opt-in and never executes in normal CI or tests.
+This checklist governed the successful Task 20 retry recorded in `docs/verification/sec-edgar-task-20-live-smoke.md`. Future live checks remain opt-in and never execute in normal CI or tests.

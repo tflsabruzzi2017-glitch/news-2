@@ -2,7 +2,7 @@
 
 **Date:** 2026-08-12
 
-**Status:** Approved for implementation with the refinements recorded below
+**Status:** Completed and FIRST-DEPLOYMENT READY at operational acceptance commit `b6d0755`
 
 **Implementation specification:** `docs/superpowers/specs/2026-08-12-sec-edgar-connector-design.md` at commit `6e8e1fa`
 
