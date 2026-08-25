@@ -1,6 +1,6 @@
 # Federal Reserve Board / FOMC Connector — Step 4.2
 
-Status: deterministic implementation in progress. Live access is not enabled by Stage 7.
+Status: deterministic release candidate complete. Live access remains disabled by default and requires a separately approved, exact operator opt-in.
 
 ## Product and retrieval boundary
 
@@ -76,4 +76,4 @@ Operational events contain request, poll, parse, identity-convergence, processin
 
 ## Network safety
 
-Normal composition is offline and fail-closed. `FEDERAL_RESERVE_OFFLINE_FIXTURE` selects a deterministic response manifest for tests. Any presence of `FEDERAL_RESERVE_LIVE_ENABLED` is rejected in Stage 7, importing CLI/runtime modules performs no request, and the normal Vitest setup blocks network APIs. The future live procedure is documented separately and requires approval after deterministic release-candidate acceptance.
+Normal composition is offline and fail-closed. `FEDERAL_RESERVE_OFFLINE_FIXTURE` selects a deterministic response manifest for tests. Live transport is selected only when `FEDERAL_RESERVE_LIVE_ENABLED` is exactly lowercase `true`; absent, empty, false-like, case-variant, and malformed values never enable it. Fixture and exact live activation together are rejected as ambiguous. Importing CLI/runtime modules performs no request, normal Vitest setup blocks network APIs, and no normal package or CI script enables the live flag. The live procedure is documented separately and always requires explicit approval.

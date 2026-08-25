@@ -1,8 +1,8 @@
 # Federal Reserve Connector Live-Smoke Checklist
 
-Status: documentation only. Do not execute this checklist during Stage 7 or deterministic release-candidate verification.
+Status: operator procedure only. Do not execute without separate approval for the specific live gate.
 
-A live smoke requires separate approval after the complete Fed deterministic acceptance matrix and existing SEC FIRST-DEPLOYMENT READY regression remain green. Stage 7 intentionally rejects any presence of `FEDERAL_RESERVE_LIVE_ENABLED`; a later approved live gate must make the smallest reviewed change needed for isolated operator access without weakening normal CI/test guards.
+A live smoke requires separate approval after the complete Fed deterministic acceptance matrix and existing SEC FIRST-DEPLOYMENT READY regression remain green. The production composition includes a live transport behind the existing `HttpTransport` boundary, but it remains fail-closed: only exact lowercase `FEDERAL_RESERVE_LIVE_ENABLED=true` selects it. No normal CLI, test, or CI command sets that value.
 
 ## Before an approved live run
 
@@ -11,7 +11,8 @@ A live smoke requires separate approval after the complete Fed deterministic acc
 - Use a fresh isolated database created only from committed migrations.
 - Configure a monitored application-identifying User-Agent; redact the contact from reports.
 - Keep the default one request/second, burst one, 20-second timeout, and four-attempt cap unless a separately approved operational change says otherwise.
-- Set `FEDERAL_RESERVE_LIVE_ENABLED=true` only in the isolated operator shell after a reviewed live transport exists.
+- Set exact lowercase `FEDERAL_RESERVE_LIVE_ENABLED=true` only for the isolated operator process. Empty, false-like, case-variant, and malformed values do not enable live transport.
+- Keep `FEDERAL_RESERVE_OFFLINE_FIXTURE` unset in a live process; simultaneous fixture and live activation is rejected.
 - Start with one narrow RSS scope. Add calendar reconciliation only for a distinct approved verification need.
 
 ## Approved-gate checks

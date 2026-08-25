@@ -39,6 +39,10 @@ import {
   SqliteSourceRateLimiter,
   SystemRateLimiterTime,
 } from "../../../packages/infrastructure/src/sqlite/rate-limiter.js";
+import {
+  createFederalReserveLiveTransport,
+  isFederalReserveLiveEnabled,
+} from "./federal-reserve-live-transport.js";
 
 export const FEDERAL_RESERVE_PRODUCTION_PIPELINE_ID =
   "federal_reserve_production_pipeline_v1";
@@ -80,7 +84,6 @@ export async function loadFederalReserveConfig(
 export async function composeFederalReserve(
   config: FedConnectorConfig,
 ): Promise<FederalReserveCompositionRoot> {
-  assertFederalReserveLiveAccessDisabled();
   const database = openSqliteDatabase(config.sqlitePath);
   migrateDatabase(database);
   const time = new SystemRateLimiterTime();
@@ -324,23 +327,33 @@ export async function composeFederalReserve(
   }
 }
 
-export function assertFederalReserveLiveAccessDisabled(
-  environment: NodeJS.ProcessEnv = process.env,
-): void {
-  if (environment.FEDERAL_RESERVE_LIVE_ENABLED !== undefined) {
-    throw new Error(
-      "FEDERAL_RESERVE_LIVE_ENABLED is fail-closed until a separately approved live gate",
-    );
-  }
+interface FederalReserveTransportEnvironmentDependencies {
+  readonly createLiveTransport: () => HttpTransport;
 }
 
-async function createFederalReserveTransportFromEnvironment(): Promise<HttpTransport> {
-  const fixturePath = process.env.FEDERAL_RESERVE_OFFLINE_FIXTURE;
+export async function createFederalReserveTransportFromEnvironment(
+  environment: NodeJS.ProcessEnv = process.env,
+  dependencies: Partial<FederalReserveTransportEnvironmentDependencies> = {},
+): Promise<HttpTransport> {
+  const fixturePath = environment.FEDERAL_RESERVE_OFFLINE_FIXTURE;
+  const liveEnabled = isFederalReserveLiveEnabled(environment);
+  if (fixturePath !== undefined && liveEnabled) {
+    throw new Error(
+      "FEDERAL_RESERVE_OFFLINE_FIXTURE and FEDERAL_RESERVE_LIVE_ENABLED=true cannot be enabled together",
+    );
+  }
+  if (liveEnabled) {
+    return (
+      dependencies.createLiveTransport ?? createFederalReserveLiveTransport
+    )();
+  }
   if (fixturePath === undefined) {
     return {
       send: () =>
         Promise.reject(
-          new Error("Live Federal Reserve transport is not available"),
+          new Error(
+            "Live Federal Reserve transport requires exact explicit opt-in FEDERAL_RESERVE_LIVE_ENABLED=true",
+          ),
         ),
     };
   }

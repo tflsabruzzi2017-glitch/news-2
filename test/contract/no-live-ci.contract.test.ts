@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { globSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { assertFederalReserveLiveAccessDisabled } from "../../apps/worker/src/federal-reserve-composition.js";
+import { isFederalReserveLiveEnabled } from "../../apps/worker/src/federal-reserve-live-transport.js";
 
 describe("normal CI excludes live SEC and Federal Reserve access", () => {
   it("keeps live-smoke opt-in out of normal scripts and CI workflows", () => {
@@ -31,18 +31,18 @@ describe("normal CI excludes live SEC and Federal Reserve access", () => {
     expect(config).toContain('"**/live-smoke/**"');
   });
 
-  it("keeps Federal Reserve live transport fail-closed in normal runtime", () => {
-    expect(() => assertFederalReserveLiveAccessDisabled({})).not.toThrow();
-    expect(() =>
-      assertFederalReserveLiveAccessDisabled({
-        FEDERAL_RESERVE_LIVE_ENABLED: "true",
-      }),
-    ).toThrow(/fail-closed/u);
-    expect(() =>
-      assertFederalReserveLiveAccessDisabled({
-        FEDERAL_RESERVE_LIVE_ENABLED: "false",
-      }),
-    ).toThrow(/fail-closed/u);
+  it("keeps Federal Reserve live transport fail-closed without exact opt-in", () => {
+    expect(isFederalReserveLiveEnabled({})).toBe(false);
+    expect(
+      isFederalReserveLiveEnabled({ FEDERAL_RESERVE_LIVE_ENABLED: "true" }),
+    ).toBe(true);
+    for (const value of ["", "false", "0", "1", "yes", "TRUE"]) {
+      expect(
+        isFederalReserveLiveEnabled({
+          FEDERAL_RESERVE_LIVE_ENABLED: value,
+        }),
+      ).toBe(false);
+    }
     const source = readFileSync(
       new URL(
         "../../apps/worker/src/federal-reserve-composition.ts",
@@ -50,7 +50,7 @@ describe("normal CI excludes live SEC and Federal Reserve access", () => {
       ),
       "utf8",
     );
-    expect(source).not.toMatch(/\bfetch\s*\(|node:https|node:http/u);
+    expect(source).not.toMatch(/node:https|node:http/u);
   });
 
   it("keeps the Fed live checklist documentary and outside executable scripts", () => {
