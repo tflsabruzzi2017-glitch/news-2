@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./http": "./src/http/index.ts",
     "./sqlite": "./src/sqlite/index.ts"
   }
 }

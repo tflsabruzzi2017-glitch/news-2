@@ -12,7 +12,7 @@ export interface RateLimiterTime {
   waitUntil(timestamp: UtcTimestamp): Promise<void>;
 }
 
-export interface SqliteSecRateLimiterOptions {
+export interface SqliteSourceRateLimiterOptions {
   readonly sourceId: string;
   readonly requestsPerSecond: number;
   readonly burstCapacity: number;
@@ -37,7 +37,7 @@ export class SystemRateLimiterTime implements RateLimiterTime {
   }
 }
 
-export class SqliteSecRateLimiter implements RateLimiter {
+export class SqliteSourceRateLimiter implements RateLimiter {
   private readonly database: SqliteDatabase;
   private readonly sourceId: string;
   private readonly intervalMs: number;
@@ -46,7 +46,7 @@ export class SqliteSecRateLimiter implements RateLimiter {
 
   public constructor(
     database: SqliteDatabase,
-    options: SqliteSecRateLimiterOptions,
+    options: SqliteSourceRateLimiterOptions,
   ) {
     if (
       !Number.isFinite(options.requestsPerSecond) ||
@@ -155,6 +155,11 @@ export class SqliteSecRateLimiter implements RateLimiter {
     });
   }
 }
+
+export {
+  SqliteSourceRateLimiter as SqliteSecRateLimiter,
+  type SqliteSourceRateLimiterOptions as SqliteSecRateLimiterOptions,
+};
 
 function parseTimestamp(value: string, label: string): number {
   const timestamp = Date.parse(value);

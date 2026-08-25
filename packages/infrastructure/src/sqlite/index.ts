@@ -8,7 +8,9 @@ export { migrateDatabase } from "./migrate.js";
 export {
   type RateLimiterTime,
   SqliteSecRateLimiter,
+  SqliteSourceRateLimiter,
   type SqliteSecRateLimiterOptions,
+  type SqliteSourceRateLimiterOptions,
   SystemRateLimiterTime,
 } from "./rate-limiter.js";
 export {
