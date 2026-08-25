@@ -1,0 +1,150 @@
+{
+  "acceptanceCriteria": [
+    {
+      "id": "FED-AC-01",
+      "test": "FED-AC-01 — approved scope and default-deny governance",
+      "evidence": [
+        "source registry",
+        "RSS/calendar fixtures",
+        "Other governance"
+      ]
+    },
+    {
+      "id": "FED-AC-02",
+      "test": "FED-AC-02 — canonical and provider separation",
+      "evidence": ["canonical SourceItem", "Fed metadata", "representations"]
+    },
+    {
+      "id": "FED-AC-03",
+      "test": "FED-AC-03 — deterministic artifact identity",
+      "evidence": ["official identifier", "URL fallback", "FOMC discriminator"]
+    },
+    {
+      "id": "FED-AC-04",
+      "test": "FED-AC-04 — cross-discovery and representation convergence",
+      "evidence": ["RSS", "calendar", "artifact page", "HTML/PDF"]
+    },
+    {
+      "id": "FED-AC-05",
+      "test": "FED-AC-05 — repeated and concurrent idempotency",
+      "evidence": [
+        "repeated persistence",
+        "inverted worker commit",
+        "earliest observation"
+      ]
+    },
+    {
+      "id": "FED-AC-06",
+      "test": "FED-AC-06 — publication evidence precedence and versioning",
+      "evidence": ["page", "RSS", "calendar", "no retrieval fallback"]
+    },
+    {
+      "id": "FED-AC-07",
+      "test": "FED-AC-07 — publication-only seven-day bootstrap",
+      "evidence": [
+        "inclusive boundary",
+        "old meeting/new minutes",
+        "year boundary"
+      ]
+    },
+    {
+      "id": "FED-AC-08",
+      "test": "FED-AC-08 — governed Other filtering and reconsideration",
+      "evidence": [
+        "ruleset fingerprint",
+        "retained evidence",
+        "idempotent replay"
+      ]
+    },
+    {
+      "id": "FED-AC-09",
+      "test": "FED-AC-09 — artifact atomicity and mixed outcomes",
+      "evidence": ["rollback injection", "mixed snapshot", "processing history"]
+    },
+    {
+      "id": "FED-AC-10",
+      "test": "FED-AC-10 — durable checkpoint and recovery",
+      "evidence": [
+        "crash replay",
+        "structural corruption",
+        "dead letter",
+        "304"
+      ]
+    },
+    {
+      "id": "FED-AC-11",
+      "test": "FED-AC-11 — Fed access, retry, validator, and status policy",
+      "evidence": [
+        "1 rps",
+        "jitter",
+        "429",
+        "403",
+        "two 404 meanings",
+        "redirects"
+      ]
+    },
+    {
+      "id": "FED-AC-12",
+      "test": "FED-AC-12 — independent scope failure isolation",
+      "evidence": [
+        "Other endpoint incident",
+        "unrelated scope",
+        "shared circuit"
+      ]
+    },
+    {
+      "id": "FED-AC-13",
+      "test": "FED-AC-13 — metadata-only official retrieval",
+      "evidence": [
+        "page metadata",
+        "reference-only PDF",
+        "blocked media/external hosts"
+      ]
+    },
+    {
+      "id": "FED-AC-14",
+      "test": "FED-AC-14 — production CLI, replay, health, and observability",
+      "evidence": [
+        "one pipeline",
+        "replay idempotency",
+        "redaction",
+        "operational events"
+      ]
+    },
+    {
+      "id": "FED-AC-15",
+      "test": "FED-AC-15 — pure-news product boundary",
+      "evidence": [
+        "runtime source scan",
+        "excluded product behavior",
+        "unrelated-source scan"
+      ]
+    },
+    {
+      "id": "FED-AC-16",
+      "test": "FED-AC-16 — deterministic Fed and SEC release regression",
+      "evidence": [
+        "committed migrations",
+        "traceability",
+        "SEC acceptance presence",
+        "offline guard"
+      ]
+    }
+  ],
+  "officialShapedFixtures": {
+    "rss": [
+      "press_monetary.xml",
+      "press_bcreg.xml",
+      "press_other.xml",
+      "speeches.xml",
+      "testimony.xml",
+      "fomc-overlap.xml",
+      "malformed-item.xml",
+      "malformed-structure.xml",
+      "unsafe-url.xml"
+    ],
+    "calendar": ["fomc-calendar.html", "malformed-calendar.html"],
+    "pages": ["statement.html", "minutes.html", "malformed-page.html"],
+    "vectors": ["identity-vectors.json", "bootstrap-vectors.json"]
+  }
+}
