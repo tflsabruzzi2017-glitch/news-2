@@ -139,10 +139,13 @@ describe("node:sqlite infrastructure adapter", () => {
     migrateDatabase(database);
 
     expect(
-      database.get<{ readonly version: string }>(
-        "SELECT version FROM schema_migrations",
+      database.all<{ readonly version: string }>(
+        "SELECT version FROM schema_migrations ORDER BY version",
       ),
-    ).toEqual({ version: "0001_sec_edgar_ingestion" });
+    ).toEqual([
+      { version: "0001_sec_edgar_ingestion" },
+      { version: "0002_federal_reserve_ingestion" },
+    ]);
     expect(database.pragmaValue<string>("integrity_check")).toBe("ok");
   });
 });

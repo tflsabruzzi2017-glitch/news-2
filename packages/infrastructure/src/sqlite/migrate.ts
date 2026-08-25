@@ -9,6 +9,13 @@ const MIGRATIONS = [
     version: "0001_sec_edgar_ingestion",
     url: new URL("./migrations/0001_sec_edgar_ingestion.sql", import.meta.url),
   },
+  {
+    version: "0002_federal_reserve_ingestion",
+    url: new URL(
+      "./migrations/0002_federal_reserve_ingestion.sql",
+      import.meta.url,
+    ),
+  },
 ] as const;
 
 export function migrateDatabase(database: SqliteDatabase): void {

@@ -1,0 +1,185 @@
+import type {
+  DiscoveredSourceItem,
+  ProvenancedTimestamp,
+} from "../../../../contracts/src/index.js";
+
+export const FED_SCOPE_KEYS = [
+  "press_monetary",
+  "press_bcreg",
+  "press_other",
+  "speeches",
+  "testimony",
+  "fomc_calendar",
+] as const;
+
+export type FedScopeKey = (typeof FED_SCOPE_KEYS)[number];
+export type FedRssScopeKey = Exclude<FedScopeKey, "fomc_calendar">;
+
+export const FED_IDENTITY_BASES = [
+  "official_identifier",
+  "fomc_meeting_artifact",
+  "canonical_url_fallback",
+] as const;
+
+export type FedIdentityBasis = (typeof FED_IDENTITY_BASES)[number];
+
+export const FED_PROCESSING_OUTCOMES = [
+  "accepted",
+  "unchanged",
+  "versioned",
+  "filtered_other_announcement",
+  "quarantined",
+] as const;
+
+export type FedProcessingOutcome = (typeof FED_PROCESSING_OUTCOMES)[number];
+
+export type FedDiscoveryChannel = "rss" | "fomc_calendar" | "artifact_page";
+
+export interface FedRssDiscoveryEvidence {
+  readonly kind: "rss";
+  readonly scopeKey: FedRssScopeKey;
+  readonly feedUrl: string;
+  readonly entryGuid: string | null;
+  readonly entryLink: string;
+  readonly category: string | null;
+  readonly channelLanguage: string | null;
+}
+
+export interface FedCalendarDiscoveryEvidence {
+  readonly kind: "fomc_calendar";
+  readonly scopeKey: "fomc_calendar";
+  readonly calendarUrl: string;
+  readonly calendarYear: number;
+  readonly officialGroupKey: string;
+  readonly artifactLabel: string;
+  readonly artifactUrl: string;
+}
+
+export interface FedArtifactPageEvidence {
+  readonly kind: "artifact_page";
+  readonly pageUrl: string;
+  readonly relationshipOrigin: string;
+}
+
+export type FedDiscoveryEvidence =
+  | FedRssDiscoveryEvidence
+  | FedCalendarDiscoveryEvidence
+  | FedArtifactPageEvidence;
+
+export interface FedOfficialIdentifier {
+  readonly namespace: string;
+  readonly value: string;
+  readonly origin: string;
+  readonly stabilityPolicyVersion: string;
+}
+
+export interface FedIdentityCandidate {
+  readonly identityBasis: FedIdentityBasis;
+  readonly value: string;
+  readonly origin: string;
+}
+
+declare const resolvedFedArtifactExternalKey: unique symbol;
+
+export type ResolvedFedArtifactExternalKey = string & {
+  readonly [resolvedFedArtifactExternalKey]: "resolved_fed_artifact_external_key";
+};
+
+export interface FedResolvedArtifactIdentity {
+  readonly artifactExternalKey: ResolvedFedArtifactExternalKey;
+  readonly identityBasis: FedIdentityBasis;
+  readonly officialIdentifier: FedOfficialIdentifier | null;
+  readonly resolutionRuleVersion: string;
+  readonly evidenceOrigins: readonly string[];
+}
+
+export type FedArtifactRepresentationFormat =
+  | "html"
+  | "pdf"
+  | "video"
+  | "audio"
+  | "other";
+
+export interface FedArtifactRepresentation {
+  readonly url: string;
+  readonly format: FedArtifactRepresentationFormat;
+  readonly mediaType: string | null;
+  readonly role: "primary" | "alternate";
+  readonly relationshipOrigin: string;
+  readonly discoveredVia: FedDiscoveryChannel;
+  readonly retrievalPolicy: "metadata_html_only" | "reference_only";
+}
+
+export type FedArtifactType =
+  | "statement"
+  | "implementation_note"
+  | "summary_of_economic_projections"
+  | "minutes"
+  | "press_conference"
+  | "monetary_policy_strategy"
+  | "monetary_policy_release"
+  | "banking_regulatory_policy"
+  | "other_announcement"
+  | "speech"
+  | "testimony";
+
+export interface FedMeetingMetadata {
+  readonly meetingKey: string;
+  readonly startDate: string;
+  readonly endDate: string;
+  readonly meetingType: string | null;
+  readonly artifactType: FedArtifactType;
+  readonly officialArtifactDiscriminator: string | null;
+  readonly origin: string;
+}
+
+export interface FedPublicationTimeEvidence {
+  readonly kind: "publication";
+  readonly timestamp: ProvenancedTimestamp;
+  readonly precedence: 1 | 2 | 3;
+  readonly evidenceUrl: string;
+  readonly discoveredVia: FedDiscoveryChannel;
+}
+
+export interface FedUpdateTimeEvidence {
+  readonly kind: "update";
+  readonly timestamp: ProvenancedTimestamp;
+  readonly evidenceUrl: string;
+  readonly discoveredVia: FedDiscoveryChannel;
+}
+
+export interface FedRawMetadataReference {
+  readonly kind: "rss_entry" | "calendar_group" | "artifact_page_metadata";
+  readonly reference: string;
+  readonly responseFingerprint: string | null;
+}
+
+export interface FedDiscoveredArtifact
+  extends Pick<
+    DiscoveredSourceItem,
+    | "sourceId"
+    | "deliveryEndpointId"
+    | "discoveryStrategy"
+    | "originalLanguageEvidence"
+    | "headlineEvidence"
+    | "excerptEvidence"
+    | "authorEvidence"
+    | "observedAt"
+    | "retrievedAt"
+  > {
+  readonly scopeKey: FedScopeKey;
+  readonly discoveryEvidence: readonly FedDiscoveryEvidence[];
+  readonly officialIdentifiers: readonly FedOfficialIdentifier[];
+  readonly identityCandidates: readonly FedIdentityCandidate[];
+  readonly resolvedIdentity: FedResolvedArtifactIdentity | null;
+  readonly representations: readonly FedArtifactRepresentation[];
+  readonly meetingMetadata: FedMeetingMetadata | null;
+  readonly publicationTimeEvidence: readonly FedPublicationTimeEvidence[];
+  readonly updateTimeEvidence: readonly FedUpdateTimeEvidence[];
+  readonly rawMetadataReferences: readonly FedRawMetadataReference[];
+}
+
+export interface FedResolvedArtifact
+  extends Omit<FedDiscoveredArtifact, "resolvedIdentity"> {
+  readonly resolvedIdentity: FedResolvedArtifactIdentity;
+}

@@ -42,6 +42,12 @@ importers:
         specifier: 4.1.13
         version: 4.1.13
 
+  packages/connectors/government-official/federal-reserve:
+    dependencies:
+      zod:
+        specifier: 4.1.13
+        version: 4.1.13
+
   packages/connectors/government-official/sec-edgar:
     dependencies:
       zod:

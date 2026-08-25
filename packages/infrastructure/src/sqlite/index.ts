@@ -6,6 +6,18 @@ export {
 } from "./database.js";
 export { migrateDatabase } from "./migrate.js";
 export {
+  type FedArtifactLedgerRecord,
+  type FedDiscoveryReceipt,
+  type FedDiscoveryReceiptCandidate,
+  type FedDiscoveryReceiptKey,
+  type FedIngestionRepository,
+} from "./fed-ingestion-store.js";
+export {
+  type FedSchedulerRepository,
+  type FedScopeHealthRecord,
+  type FedScopeKeyReference,
+} from "./fed-scheduler-store.js";
+export {
   type RateLimiterTime,
   SqliteSecRateLimiter,
   SqliteSourceRateLimiter,

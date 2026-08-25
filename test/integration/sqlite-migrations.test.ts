@@ -62,10 +62,13 @@ describe("initial SEC EDGAR ingestion migration", () => {
     const database = openSqliteDatabase(databasePath);
     databases.push(database);
     expect(
-      database.get<{ readonly version: string }>(
-        "SELECT version FROM schema_migrations",
+      database.all<{ readonly version: string }>(
+        "SELECT version FROM schema_migrations ORDER BY version",
       ),
-    ).toEqual({ version: "0001_sec_edgar_ingestion" });
+    ).toEqual([
+      { version: "0001_sec_edgar_ingestion" },
+      { version: "0002_federal_reserve_ingestion" },
+    ]);
   });
 
   it("creates an empty database from committed migrations and configures SQLite", async () => {
@@ -95,6 +98,12 @@ describe("initial SEC EDGAR ingestion migration", () => {
       "connector_rate_state",
       "dead_letter_jobs",
       "entity_evidence",
+      "fed_artifact_ledger",
+      "fed_artifact_metadata",
+      "fed_artifact_representations",
+      "fed_discovery_receipts",
+      "fed_endpoint_health",
+      "fed_filter_decisions",
       "quarantine_records",
       "schema_migrations",
       "sec_accession_ledger",
@@ -116,7 +125,10 @@ describe("initial SEC EDGAR ingestion migration", () => {
       database.all<{ readonly version: string }>(
         "SELECT version FROM schema_migrations ORDER BY version",
       ),
-    ).toEqual([{ version: "0001_sec_edgar_ingestion" }]);
+    ).toEqual([
+      { version: "0001_sec_edgar_ingestion" },
+      { version: "0002_federal_reserve_ingestion" },
+    ]);
   });
 
   it("enforces unique discovery and accession-ledger identities", async () => {

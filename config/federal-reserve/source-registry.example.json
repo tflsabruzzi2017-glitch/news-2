@@ -1,0 +1,66 @@
+{
+  "sourceId": "federal_reserve_board",
+  "deliveryEndpointId": "federal_reserve_official_sources",
+  "governanceStatus": "approved",
+  "sourceGovernanceReference": "source-registry:federal-reserve:v1",
+  "rightsPolicySnapshotId": "rights:federal-reserve:v1",
+  "identityPolicyVersion": "fed-identity:v1",
+  "publicationEvidencePolicyVersion": "fed-publication-time:v1",
+  "connectorVersion": "0.1.0",
+  "userAgent": "US Market News <fed-ops@usmarketnews.com>",
+  "sqlitePath": "/var/lib/us-market-news/federal-reserve.sqlite",
+  "pollTargetIntervalSeconds": 60,
+  "bootstrapLookbackDays": 7,
+  "requestRatePerSecond": 1,
+  "burstCapacity": 1,
+  "requestTimeoutMs": 20000,
+  "maximumAttempts": 4,
+  "backoffBaseMs": 1000,
+  "backoffCapMs": 30000,
+  "calendarDiscoveryMode": "current_and_previous_year",
+  "historicalBackfill": null,
+  "scopes": [
+    {
+      "scopeKey": "press_monetary",
+      "endpoint": "https://www.federalreserve.gov/feeds/press_monetary.xml",
+      "enabled": true
+    },
+    {
+      "scopeKey": "press_bcreg",
+      "endpoint": "https://www.federalreserve.gov/feeds/press_bcreg.xml",
+      "enabled": true
+    },
+    {
+      "scopeKey": "press_other",
+      "endpoint": "https://www.federalreserve.gov/feeds/press_other.xml",
+      "enabled": true
+    },
+    {
+      "scopeKey": "speeches",
+      "endpoint": "https://www.federalreserve.gov/feeds/speeches.xml",
+      "enabled": true
+    },
+    {
+      "scopeKey": "testimony",
+      "endpoint": "https://www.federalreserve.gov/feeds/testimony.xml",
+      "enabled": true
+    },
+    {
+      "scopeKey": "fomc_calendar",
+      "endpoint": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+      "enabled": true
+    }
+  ],
+  "otherAnnouncementsRuleset": {
+    "version": "fed-other:v1",
+    "governanceReference": "source-registry:federal-reserve:other:v1",
+    "defaultDecision": "filter",
+    "rules": [
+      {
+        "ruleId": "liquidity-program-release-series",
+        "evidenceType": "release_series",
+        "value": "Credit and Liquidity Programs and the Balance Sheet"
+      }
+    ]
+  }
+}
