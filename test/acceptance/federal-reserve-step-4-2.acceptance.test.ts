@@ -1426,7 +1426,7 @@ async function cliFixture() {
         ? {
             status: 200,
             headers: { "content-type": "text/html" },
-            body: '<main id="fomc-meeting-calendars"></main>',
+            body: "<h4>2026 FOMC Meetings</h4><div><span>January</span><span>27-28</span></div>",
           }
         : {
             status: 200,

@@ -2,7 +2,7 @@
 
 **Date:** 2026-08-25
 
-**Status:** Narrow deterministic correction implemented; live retry not authorized
+**Status:** Deterministic calendar compatibility correction implemented; live retry not authorized
 
 **Connector commit:** `b96e9bc08a0f015e1d1727a1d69f7a80447fecfb`
 
@@ -83,3 +83,65 @@ The transport maps the existing request method, headers, timeout signal, respons
 Importing the module performs no request. Without exact opt-in, composition creates only fixture or rejecting offline behavior. Deterministic tests inject the underlying fetch function and timeout signal, so implementation regression uses no live network access.
 
 This correction changes no connector semantics, canonical contract, migration, database schema, or approved source scope. A live retry remains prohibited until the complete deterministic Fed and SEC regression is green, the focused compatibility commit is approved, and the project owner separately re-authorizes the live gate.
+
+---
+
+# Live retry — FOMC calendar structure incompatibility
+
+**Observed:** 2026-09-03
+
+**Status:** Live gate stopped; deterministic amendment required before retry
+
+**Connector commit:** `32a21ce6ce84c0fa3d35a99a1dd4ea3c627d5901`
+
+## Live evidence
+
+The authorized isolated retry used the existing `federal_reserve_production_pipeline_v1`, a monitored identifying User-Agent, a new database migrated through `0001_sec_edgar_ingestion` and `0002_federal_reserve_ingestion`, and the shared Federal Reserve limiter at one request per second with burst one. Only `press_monetary` and `fomc_calendar` were invoked.
+
+The live transport made three official requests, corroborated by `connector_rate_state.version = 3`:
+
+1. `press_monetary` returned HTTP 200. The RSS snapshot enumerated 15 items, all outside the unchanged seven-day artifact-publication bootstrap. It produced zero accepted, unchanged, versioned, filtered, or quarantined outcomes. The scope persisted an ETag and Last-Modified validator and completed durably.
+2. The identical `press_monetary` poll emitted the persisted validators and received HTTP 304. It completed as `completed_not_modified` with no artifact writes or duplicates.
+3. `fomc_calendar` returned official HTML to the discovery parser, which classified the snapshot as `INVALID_CALENDAR_STRUCTURE`. The CLI returned `snapshot_quarantined` with exit code 3. No second calendar poll was made.
+
+The database contained one available schema quarantine for `fomc_calendar`, zero dead letters, and no canonical items, versions, observations, Fed metadata, representations, receipts, or ledger rows. The RSS checkpoint advanced through the 304 poll. The calendar checkpoint did not advance. The connector circuit remained closed/allowed, both scopes reported healthy under the existing health model, and no lease remained held. Foreign-key checking returned no rows and `integrity_check` returned `ok`.
+
+## Observed incompatibility
+
+The Step 4.2 calendar parser recognizes a deterministic fixture-oriented contract rather than the current official Board page structure. It requires:
+
+- a `<main id="fomc-meeting-calendars">` marker; and
+- one `<article class="fomc-artifact">` per artifact, with `data-calendar-year`, `data-meeting-key`, `data-meeting-start`, `data-meeting-end`, `data-artifact-type`, representation, and related synthetic attributes.
+
+The current official `https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm` page presents year and meeting sections with ordinary Board markup and links for statements, implementation notes, press conferences, projection materials, and minutes. It does not supply the fixture-only marker and artifact data attributes. Consequently, the production parser rejects the official page before meeting or artifact enumeration.
+
+This is a direct contradiction between representative deterministic fixtures and real Federal Reserve HTML semantics. It is not appropriate to weaken the structural guard, treat the calendar as empty, switch scopes, or infer meeting/artifact semantics ad hoc during the live gate.
+
+## Impact and stop checkpoint
+
+- Live RSS compatibility and conditional idempotency are proven.
+- Live FOMC calendar structure, meeting keys, artifact classification, HTML/PDF convergence, publication evidence, metadata-only reconciliation, RSS/calendar convergence, and calendar idempotency are not proven.
+- No PDF, video, audio, transcript, external media, or unrelated page was requested.
+- No connector behavior, parser, fixture, identity rule, publication rule, persistence model, or migration was changed during the live gate.
+- The live gate result is **FAIL** at this commit.
+
+The gate stopped immediately after the first calendar snapshot quarantine. A deterministic, separately approved parser-design amendment is required before any calendar live retry.
+
+## Approved calendar-parser correction
+
+The project owner approved a parser-only compatibility amendment. The original implementation modeled the synthetic fixture contract directly: a special `<main>` marker, one artificial `<article>` per artifact, and precomputed `data-*` values for year, dates, meeting key, artifact type, release date, and representation roles. Those attributes are not part of the official Board page's publication semantics.
+
+The corrected parser instead reads the official page's visible semantic hierarchy:
+
+1. a heading whose text is exactly `<year> FOMC Meetings`;
+2. an explicit meeting month or cross-month label and day/range;
+3. an exact approved artifact label; and
+4. official `www.federalreserve.gov` representation links associated with that label.
+
+Meeting keys are derived deterministically from validated calendar dates. One-day, same-month, `Apr/May 30-1`, `Jan/Feb 31-1`, starred SEP, and notation-vote forms have committed coverage. The SEP asterisk is not identity evidence. Artifact classification uses an exact allowlist for Statement, Implementation Note, Press Conference, Projection Materials/Summary of Economic Projections, Minutes, and the approved longer-run strategy statement. Unknown official linked labels become `UNKNOWN_ARTIFACT_LABEL` malformed-item evidence with a safe fingerprint; type is never inferred from filenames, URLs, order, or neighboring artifacts.
+
+Explicit HTML and PDF links are deduplicated and retained as representations of one labeled artifact, with HTML preferred as the primary metadata representation when present. PDF bodies, media, transcripts, and external hosts remain outside retrieval. The calendar supplies publication evidence only from explicit `Released <date>` text at day precision. Meeting dates, retrieval time, and DOM position never become publication evidence; the existing bounded page-metadata reconciliation path remains responsible for stronger evidence.
+
+Official-shaped fixtures now cover January and March 2026, a starred SEP meeting, a future meeting with no artifacts, July RSS/calendar overlap, current/previous-year bounds, a 2025 cross-month block, a one-day notation vote, a year boundary, duplicate representations, explicit minutes release dates, unknown labels, missing year structure, and malformed meeting dates. RSS/calendar convergence continues through the unchanged identity resolver.
+
+No canonical contract, database table, migration, resolved identity rule, publication precedence, bootstrap rule, mapper, persistence transaction, scheduler, checkpoint, HTTP policy, production composition, live transport, RSS parser, or Other Announcements rule changed. The deterministic correction therefore requires no canonical/schema/runtime architecture redesign. Another live request remains prohibited until this focused commit and its complete offline Fed/SEC regression evidence are approved separately.

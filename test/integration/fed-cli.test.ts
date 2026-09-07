@@ -50,7 +50,7 @@ async function setup(options: { pressOtherEnabled?: boolean } = {}) {
     userAgent: "US Market News <fed-ops@marketnews.co>",
     sqlitePath: databasePath,
     pollTargetIntervalSeconds: 60,
-    bootstrapLookbackDays: 7,
+    bootstrapLookbackDays: 3_650,
     requestRatePerSecond: 10,
     burstCapacity: 1,
     requestTimeoutMs: 20_000,
@@ -87,7 +87,7 @@ async function setup(options: { pressOtherEnabled?: boolean } = {}) {
         ? {
             status: 200,
             headers: { "content-type": "text/html; charset=utf-8" },
-            body: '<main id="fomc-meeting-calendars"></main>',
+            body: "<h4>2026 FOMC Meetings</h4><div><span>January</span><span>27-28</span></div>",
           }
         : {
             status: 200,

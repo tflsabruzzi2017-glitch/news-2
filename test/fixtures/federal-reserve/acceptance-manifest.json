@@ -143,7 +143,11 @@
       "malformed-structure.xml",
       "unsafe-url.xml"
     ],
-    "calendar": ["fomc-calendar.html", "malformed-calendar.html"],
+    "calendar": [
+      "fomc-calendar.html",
+      "malformed-calendar.html",
+      "missing-year.html"
+    ],
     "pages": ["statement.html", "minutes.html", "malformed-page.html"],
     "vectors": ["identity-vectors.json", "bootstrap-vectors.json"]
   }

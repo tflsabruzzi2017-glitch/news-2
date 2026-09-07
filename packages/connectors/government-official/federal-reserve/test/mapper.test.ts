@@ -58,7 +58,6 @@ describe("Federal Reserve canonical mapping", () => {
       },
       publicationEvidence: [
         expect.objectContaining({ precedence: 2 }),
-        expect.objectContaining({ precedence: 3 }),
         expect.objectContaining({ precedence: 1 }),
       ],
     });
@@ -126,9 +125,16 @@ describe("Federal Reserve canonical mapping", () => {
   });
 
   it("maps every representative FOMC artifact class without semantic inference", () => {
-    const artifacts = calendarArtifacts();
+    const artifactTypes = new Set<string>();
+    const artifacts = calendarArtifacts().filter(({ artifactType }) => {
+      if (artifactTypes.has(artifactType)) return false;
+      artifactTypes.add(artifactType);
+      return true;
+    });
     for (const artifact of artifacts) {
-      const resolved = expectResolved(resolveFedArtifactIdentity([artifact]));
+      const resolved = expectResolved(
+        resolveFedArtifactIdentity([withExplicitPagePublication(artifact)]),
+      );
       const result = mapResolved(resolved);
       expect(result.kind, artifact.artifactType).toBe("mapped");
       if (result.kind !== "mapped") continue;
@@ -173,7 +179,11 @@ function mapStatement() {
 }
 
 function statementArtifact(): FedResolvedArtifact {
-  const statement = requireArtifact(calendarArtifacts(), "statement");
+  const statement = requireMeetingArtifact(
+    calendarArtifacts(),
+    "statement",
+    "2026-07-28_2026-07-29",
+  );
   const rss = parseRss("fomc-overlap.xml", "press_monetary")[0];
   if (rss === undefined) throw new Error("Missing overlapping RSS fixture");
   const page = parseFedArtifactPageMetadata(pageFixture("statement.html"), {
@@ -244,7 +254,13 @@ function mapSingleRss(file: string, scopeKey: "speeches" | "testimony") {
 function resolvedCalendarArtifact(artifactType: string): FedResolvedArtifact {
   return expectResolved(
     resolveFedArtifactIdentity([
-      requireArtifact(calendarArtifacts(), artifactType),
+      withExplicitPagePublication(
+        requireMeetingArtifact(
+          calendarArtifacts(),
+          artifactType,
+          "2026-07-28_2026-07-29",
+        ),
+      ),
     ]),
   );
 }
@@ -286,16 +302,44 @@ function expectResolved(result: ReturnType<typeof resolveFedArtifactIdentity>) {
   return result.artifact;
 }
 
-function requireArtifact(
+function requireMeetingArtifact(
   artifacts: readonly FedDiscoveredArtifact[],
   artifactType: string,
+  meetingKey: string,
 ): FedDiscoveredArtifact {
   const artifact = artifacts.find(
-    ({ artifactType: value }) => value === artifactType,
+    (candidate) =>
+      candidate.artifactType === artifactType &&
+      candidate.meetingMetadata?.meetingKey === meetingKey,
   );
-  if (artifact === undefined)
-    throw new Error(`Missing fixture ${artifactType}`);
+  if (artifact === undefined) {
+    throw new Error(`Missing ${artifactType} for ${meetingKey}`);
+  }
   return artifact;
+}
+
+function withExplicitPagePublication(
+  artifact: FedDiscoveredArtifact,
+): FedDiscoveredArtifact {
+  if (artifact.publicationTimeEvidence.length > 0) return artifact;
+  return {
+    ...artifact,
+    publicationTimeEvidence: [
+      {
+        kind: "publication",
+        timestamp: {
+          value: "2026-07-29T18:00:00.000Z",
+          precision: "second",
+          timezone: "UTC",
+          origin: "fed_artifact_page_release_datetime",
+        },
+        precedence: 1,
+        evidenceUrl: artifact.representations[0]?.url ?? "",
+        discoveredVia: "artifact_page",
+      },
+    ],
+    publicationTimeAbsenceReason: null,
+  };
 }
 
 function mappingFixture(): string {

@@ -28,13 +28,21 @@ describe("Federal Reserve stable identity resolution", () => {
     const vectors = JSON.parse(identityFixture()) as readonly IdentityVector[];
     const calendar = calendarArtifacts();
     const rss = rssArtifacts();
-    const cases: Record<string, FedDiscoveredArtifact> = {
-      fomc_statement: requireArtifact(calendar, "statement"),
-      fomc_press_conference_discriminator: requireArtifact(
+    const pressConference = withOfficialDiscriminator(
+      requireMeetingArtifact(
         calendar,
         "press_conference",
-        "opening-materials",
+        "2026-07-28_2026-07-29",
       ),
+      "opening-materials",
+    );
+    const cases: Record<string, FedDiscoveredArtifact> = {
+      fomc_statement: requireMeetingArtifact(
+        calendar,
+        "statement",
+        "2026-07-28_2026-07-29",
+      ),
+      fomc_press_conference_discriminator: pressConference,
       stable_official_identifier: requireArtifact(
         rss,
         "monetary_policy_release",
@@ -56,7 +64,11 @@ describe("Federal Reserve stable identity resolution", () => {
   });
 
   it("converges RSS, calendar, and page discoveries through explicit shared evidence", () => {
-    const statement = requireArtifact(calendarArtifacts(), "statement");
+    const statement = requireMeetingArtifact(
+      calendarArtifacts(),
+      "statement",
+      "2026-07-28_2026-07-29",
+    );
     const rssStatement = requireArtifact(
       parseRss("fomc-overlap.xml", "press_monetary"),
       "monetary_policy_release",
@@ -111,9 +123,15 @@ describe("Federal Reserve stable identity resolution", () => {
   });
 
   it("keeps independently published same-type artifacts distinct by official discriminator", () => {
-    const artifacts = calendarArtifacts().filter(
-      ({ artifactType }) => artifactType === "press_conference",
+    const base = requireMeetingArtifact(
+      calendarArtifacts(),
+      "press_conference",
+      "2026-07-28_2026-07-29",
     );
+    const artifacts = [
+      withOfficialDiscriminator(base, "opening-materials"),
+      withOfficialDiscriminator(base, "qa-materials"),
+    ];
 
     expect(
       artifacts.map(
@@ -310,6 +328,45 @@ function requireArtifact(
   if (artifact === undefined)
     throw new Error(`Missing fixture ${artifactType}`);
   return artifact;
+}
+
+function requireMeetingArtifact(
+  artifacts: readonly FedDiscoveredArtifact[],
+  artifactType: string,
+  meetingKey: string,
+): FedDiscoveredArtifact {
+  const artifact = artifacts.find(
+    (candidate) =>
+      candidate.artifactType === artifactType &&
+      candidate.meetingMetadata?.meetingKey === meetingKey,
+  );
+  if (artifact === undefined) {
+    throw new Error(`Missing fixture ${artifactType} for ${meetingKey}`);
+  }
+  return artifact;
+}
+
+function withOfficialDiscriminator(
+  artifact: FedDiscoveredArtifact,
+  discriminator: string,
+): FedDiscoveredArtifact {
+  const meeting = artifact.meetingMetadata;
+  if (meeting === null)
+    throw new Error("FOMC fixture meeting metadata missing");
+  return {
+    ...artifact,
+    identityCandidates: [
+      {
+        identityBasis: "fomc_meeting_artifact",
+        value: `${meeting.meetingKey}:${artifact.artifactType}:${discriminator}`,
+        origin: "fed_fomc_calendar_artifact_structure",
+      },
+    ],
+    meetingMetadata: {
+      ...meeting,
+      officialArtifactDiscriminator: discriminator,
+    },
+  };
 }
 
 function firstRepresentation(

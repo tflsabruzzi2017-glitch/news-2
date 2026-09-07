@@ -83,13 +83,13 @@ export function mappedFedCalendarArtifact(
   discriminator: string | null,
   firstSeenAt: UtcTimestamp = "2026-07-29T17:59:59.000Z",
 ): Extract<FedArtifactMappingResult, { readonly kind: "mapped" }> {
-  const calendar = calendarArtifacts().find(
+  const base = calendarArtifacts().find(
     (artifact) =>
       artifact.artifactType === artifactType &&
-      artifact.meetingMetadata?.officialArtifactDiscriminator === discriminator,
+      artifact.meetingMetadata?.meetingKey === "2026-07-28_2026-07-29",
   );
-  if (calendar === undefined)
-    throw new Error("Calendar artifact fixture missing");
+  if (base === undefined) throw new Error("Calendar artifact fixture missing");
+  const calendar = withOfficialDiscriminator(base, discriminator);
   const identity = resolveFedArtifactIdentity([calendar]);
   if (identity.kind !== "resolved")
     throw new Error(identity.reasonCodes.join(","));
@@ -187,10 +187,56 @@ export function resolveImprovedPublication(
 
 function statementCalendarArtifact(): FedDiscoveredArtifact {
   const statement = calendarArtifacts().find(
-    ({ artifactType }) => artifactType === "statement",
+    ({ artifactType, meetingMetadata }) =>
+      artifactType === "statement" &&
+      meetingMetadata?.meetingKey === "2026-07-28_2026-07-29",
   );
   if (statement === undefined) throw new Error("Statement fixture missing");
   return statement;
+}
+
+function withOfficialDiscriminator(
+  artifact: FedDiscoveredArtifact,
+  discriminator: string | null,
+): FedDiscoveredArtifact {
+  const meeting = artifact.meetingMetadata;
+  if (meeting === null)
+    throw new Error("FOMC fixture meeting metadata missing");
+  const candidate = [meeting.meetingKey, artifact.artifactType, discriminator]
+    .filter((value): value is string => value !== null)
+    .join(":");
+  return {
+    ...artifact,
+    identityCandidates: [
+      {
+        identityBasis: "fomc_meeting_artifact",
+        value: candidate,
+        origin: "fed_fomc_calendar_artifact_structure",
+      },
+    ],
+    meetingMetadata: {
+      ...meeting,
+      officialArtifactDiscriminator: discriminator,
+    },
+    publicationTimeEvidence:
+      artifact.publicationTimeEvidence.length > 0
+        ? artifact.publicationTimeEvidence
+        : [
+            {
+              kind: "publication",
+              timestamp: {
+                value: "2026-07-29T18:00:00.000Z",
+                precision: "second",
+                timezone: "UTC",
+                origin: "fed_artifact_page_release_datetime",
+              },
+              precedence: 1,
+              evidenceUrl: artifact.representations[0]?.url ?? "",
+              discoveredVia: "artifact_page",
+            },
+          ],
+    publicationTimeAbsenceReason: null,
+  };
 }
 
 function calendarArtifacts(): readonly FedDiscoveredArtifact[] {

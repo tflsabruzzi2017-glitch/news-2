@@ -74,7 +74,9 @@ describe("Federal Reserve discovery adapter", () => {
     const statement = calendar.outcomes.find(
       (outcome) =>
         outcome.kind === "resolved" &&
-        outcome.artifact.artifactType === "statement",
+        outcome.artifact.artifactType === "statement" &&
+        outcome.artifact.meetingMetadata?.meetingKey ===
+          "2026-07-28_2026-07-29",
     );
     expect(statement?.kind).toBe("resolved");
     if (statement?.kind !== "resolved") return;
@@ -144,7 +146,9 @@ describe("Federal Reserve discovery adapter", () => {
     const minutes = result.outcomes.find(
       (outcome) =>
         outcome.kind === "resolved" &&
-        outcome.artifact.artifactType === "minutes",
+        outcome.artifact.artifactType === "minutes" &&
+        outcome.artifact.meetingMetadata?.meetingKey ===
+          "2026-07-28_2026-07-29",
     );
     expect(minutes?.kind).toBe("resolved");
     if (minutes?.kind !== "resolved") return;
