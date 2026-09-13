@@ -197,3 +197,94 @@ Production-shaped deterministic fixtures cover all six reviewed page families, r
 The selected URL still feeds the unchanged identity resolver. FOMC identity remains meeting key plus artifact type and optional official discriminator; RSS/calendar/page and HTML/PDF convergence rules are unchanged. There is no schema, migration, canonical contract, persistence, scheduler, checkpoint, HTTP retry/rate-limit/status, live transport, RSS, calendar, governance, or product-scope change.
 
 No Federal Reserve or SEC connector live request was made during this correction stage. Another live smoke remains unauthorized until this focused compatibility commit and complete deterministic regression are separately approved.
+
+---
+
+# Final live calendar retry — unsafe production Open Graph URL evidence
+
+**Observed:** 2026-09-13T14:51:18.034Z through 2026-09-13T14:52:22.668Z
+
+**Status:** Live gate stopped after the first calendar poll; second poll not run
+
+**Connector commit:** `d4a3ac5f1cb90204941367c17f32c8b27d5b3beb`
+
+## Preflight and isolation
+
+The separately authorized final retry used the unchanged `federal_reserve_production_pipeline_v1`, a monitored identifying User-Agent recorded only in redacted form as `US Market News <redacted monitored contact>`, exact process-local `FEDERAL_RESERVE_LIVE_ENABLED=true`, disabled SEC live access, and the approved Federal Reserve limiter of one request per second with burst one. The database path did not exist before the committed migrations `0001_sec_edgar_ingestion` and `0002_federal_reserve_ingestion` were applied. Initial database integrity was `ok`.
+
+The tracked working tree was clean apart from the pre-existing untracked `.superpowers/` directory. No production database was involved. `validate-config` completed successfully before network access. Only `poll-once --scope fomc_calendar` was run; `press_monetary` and all other scopes were not contacted.
+
+## First-poll evidence
+
+The official calendar endpoint was `https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm`. The top-level request returned HTTP 200 with `Last-Modified: Wed, 19 Aug 2026 18:00:38 GMT` and no ETag. The semantic calendar parser produced an enumerable snapshot with:
+
+- 60 in-scope artifact groups;
+- 148 artifacts outside the configured current/previous-year discovery bounds; and
+- 47 in-scope artifacts outside the unchanged seven-day artifact-publication bootstrap.
+
+The shared `connector_rate_state.version` advanced to 61 over approximately 61 seconds, evidencing one calendar request and 60 limiter-acquired artifact-page reconciliation attempts. The current operational schema records the top-level HTTP status but not a per-page status ledger. No page-level HTTP incident, retry exhaustion, circuit event, dead letter, or reconciliation-status reason was persisted; therefore this record does not invent a per-page HTTP status distribution.
+
+The production poll completed durably with CLI exit code 3 and counts:
+
+- accepted: 0;
+- unchanged: 0;
+- versioned: 0;
+- filtered: 0; and
+- quarantined: 13.
+
+The checkpoint recorded response fingerprint `sha256:08925028d880f198ab5f5cd7e7602e2264c87b30909a50fffd31fe81fb42443d`, `durableOutcomeCount=60`, `outOfBoundsCount=148`, `outsideBootstrapCount=47`, and the 13 quarantine outcomes. The scope remained healthy with zero consecutive failures, the connector circuit remained allowed, no lease remained held, and no dead-letter job was created.
+
+## Quarantine distribution
+
+Twelve items were quarantined under the already-approved `MISSING_PUBLICATION_EVIDENCE` rule. Each was a `press_conference` artifact with a resolved meeting identity, covering these meeting keys:
+
+- `2025-03-18_2025-03-19`
+- `2025-05-06_2025-05-07`
+- `2025-06-17_2025-06-18`
+- `2025-07-29_2025-07-30`
+- `2025-09-16_2025-09-17`
+- `2025-10-28_2025-10-29`
+- `2025-12-09_2025-12-10`
+- `2026-01-27_2026-01-28`
+- `2026-03-17_2026-03-18`
+- `2026-04-28_2026-04-29`
+- `2026-06-16_2026-06-17`
+- `2026-07-28_2026-07-29`
+
+These outcomes preserve the frozen publication policy: a press-conference meeting page without trustworthy artifact-level publication evidence cannot borrow a meeting date, nested child-artifact release time, HTTP Last-Modified value, retrieval time, or page Last Update value. The 12 resolved artifacts produced 12 discovery receipts and 12 ledger records with the latest processing outcome `quarantined`, but no publishable canonical item.
+
+One additional item was quarantined as `UNSAFE_OPEN_GRAPH_URL`. It was detected before a stable artifact identity could be retained, so `attempted_identity` is null. Its quarantine record preserves only the safe calendar raw-reference fingerprint `raw:fed:fomc_calendar:1a9ad72d5bf47e701f4431cb6fd0d318029ff54c618bd479586ad11d660acce8`, the observation time, the connector-specific reason, and replay availability.
+
+## New production incompatibility
+
+At least one real official artifact page supplied Open Graph URL evidence that the approved strict page-metadata validator classified as unsafe. This is a genuinely new production incompatibility after the canonical-tag correction. The live gate cannot weaken the HTTPS/host/path/traversal rules, ignore corroborating evidence, or patch the database to conceal it.
+
+The parser-level quarantine path does not retain the requested/final page URL or a redacted diagnostic representation of the rejected `og:url`. Consequently, the isolated database cannot safely identify the exact artifact family or explain which URL-safety rule rejected the value. Resolving that diagnostic and semantic question would require a separately approved bounded evidence review; another live request was not made during this gate.
+
+The missing-publication outcomes are explained by the existing deterministic policy. The `UNSAFE_OPEN_GRAPH_URL` outcome is not. Because the first poll produced this unexplained production mismatch and persisted zero canonical artifacts, it does not satisfy the authorized success criteria.
+
+## Persistence and unproven acceptance evidence
+
+After the stopped first poll, durable counts were:
+
+- SourceItems: 0;
+- SourceItemVersions: 0;
+- observations: 0;
+- Fed artifact metadata rows: 0;
+- Fed representation rows: 0;
+- discovery receipts: 12;
+- Fed artifact ledger rows: 12;
+- quarantine records: 13; and
+- dead-letter jobs: 0.
+
+The run proves that the corrected top-level calendar parser enumerates production artifacts and that 12 press-conference identities use stable meeting-key and artifact-type evidence. It does not prove representative canonical URL selection, SourceItem identity, HTML/PDF representation convergence, publication-provenance persistence, RSS/calendar convergence, artifact counts by type beyond the 12 quarantined press-conference artifacts, or meeting counts by year. Those values are not retained for the 47 outside-bootstrap artifacts, and the live response body was intentionally not stored.
+
+The second calendar poll was not run because the stop condition had been reached. Therefore live second-poll idempotency and conditional `If-Modified-Since`/304 behavior are not accepted by this attempt. No RSS request was made merely for comparison convenience.
+
+Final database verification returned no rows from `PRAGMA foreign_key_check` and `ok` from `PRAGMA integrity_check`. The connector had no held lease, no circuit-breaker row, and no dead letter.
+
+## Stop checkpoint and result
+
+Work stopped without modifying runtime code, parser behavior, URL validation, identity, publication-time policy, persistence, migrations, rate limiting, source configuration, or any other connector behavior. No second poll, alternate scope, SEC request, unrelated page request, or database repair was attempted.
+
+The final live-smoke result at this commit is **FAIL**. Federal Reserve Step 4.2 cannot receive final operational approval from this run. A separately approved incompatibility investigation is required before any further live Federal Reserve request or corrective implementation. BLS, BEA, Census, and other connectors remain out of scope.
