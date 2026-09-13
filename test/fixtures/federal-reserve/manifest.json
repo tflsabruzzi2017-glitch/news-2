@@ -40,6 +40,33 @@
       "external_media_ignored"
     ],
     "minutes.html": ["minutes_release_after_meeting"],
+    "statement-production-no-canonical.html": [
+      "production_statement_without_canonical",
+      "og_url_corroboration",
+      "explicit_release_clock",
+      "visible_last_update"
+    ],
+    "implementation-production.html": [
+      "production_implementation_note",
+      "day_precision_article_date"
+    ],
+    "minutes-production.html": [
+      "production_minutes",
+      "calendar_release_fallback",
+      "last_update_not_release"
+    ],
+    "press-conference-production.html": [
+      "production_press_conference",
+      "nested_child_release_not_page_release"
+    ],
+    "projection-production.html": [
+      "production_projection_materials",
+      "standalone_explicit_release_datetime"
+    ],
+    "strategy-production.html": [
+      "production_longer_run_strategy",
+      "explicit_release_clock"
+    ],
     "malformed-page.html": ["unsafe_canonical_url"]
   },
   "identity": {

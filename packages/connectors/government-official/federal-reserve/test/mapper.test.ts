@@ -187,7 +187,8 @@ function statementArtifact(): FedResolvedArtifact {
   const rss = parseRss("fomc-overlap.xml", "press_monetary")[0];
   if (rss === undefined) throw new Error("Missing overlapping RSS fixture");
   const page = parseFedArtifactPageMetadata(pageFixture("statement.html"), {
-    pageUrl: statement.representations[0]?.url ?? "",
+    requestedUrl: statement.representations[0]?.url ?? "",
+    finalUrl: statement.representations[0]?.url ?? "",
     retrievedAt: "2026-08-25T02:30:00.000Z",
   });
   if (page.kind !== "parsed") throw new Error("Page fixture malformed");

@@ -29,6 +29,8 @@ Every independently published official FOMC artifact is one canonical item. The 
 
 RSS GUIDs, calendar links, and page delivery identifiers remain discovery evidence until identity resolution. RSS, calendar, and page discoveries converge to one resolved `artifact_external_key` before receipt persistence. HTML and PDF forms of one artifact are stored as official representations on that item; filename-extension guesses never define convergence. The calendar covers the configured current and immediately preceding years for bounded discovery only. Historical ingestion requires explicit future backfill mode.
 
+Artifact-page URL evidence is resolved independently of identity. A valid literal canonical link is strongest when it agrees with response provenance; otherwise the parser uses the validated final response URL, then the validated requested official artifact URL only when final-response evidence is unavailable. A present `og:url` is validated as corroborating self-URL metadata and must agree, but is not promoted ahead of transport provenance. Unsafe, unapproved-path, external, missing, or conflicting evidence is quarantined. The selected URL then enters the existing identity/reconciliation rules; it is not a new identity algorithm. See the [production-shape review](./federal-reserve-production-shape-review.md).
+
 The FOMC calendar parser follows the Board page's visible semantic hierarchy: `year heading → meeting month/date → explicit artifact label → official link`. It derives each meeting key from the heading year and validated start/end dates, including one-day, same-month, cross-month, starred SEP, and notation-vote forms. CSS classes, container nesting, DOM order, and synthetic `data-*` attributes are not identity evidence. Artifact types come from a narrow exact-label allowlist; an unknown linked label is retained as a malformed discovery with a safe diagnostic fingerprint and is never guessed from its URL or position. Duplicate links are removed, and explicit HTML/PDF links remain representations of one artifact. The parser never retrieves those links itself.
 
 ## Publication time and bootstrap
@@ -42,6 +44,8 @@ Artifact publication evidence has this exact precedence:
 Retrieval time, meeting date, event date, and speech-delivery date are never substitutes. The seven-day bootstrap uses artifact publication evidence alone, so newly published minutes may qualify even when the meeting was weeks earlier. Stronger later official evidence versions the same item and preserves its earliest `first_seen_at`. Same-precedence irreconcilable evidence is quarantined. `effective_at` remains null in Step 4.2.
 
 Calendar discovery contributes publication evidence only when the page explicitly says `Released <date>` for that artifact, at day precision. A meeting date, an artifact's position in the meeting block, and the calendar retrieval time do not become publication time. Artifacts without sufficient calendar evidence continue through the existing bounded official HTML metadata reconciliation path.
+
+Page reconciliation recognizes explicit Board artifact-header evidence: press-release page date plus an explicit `For release at` clock, a press-release page date alone at day precision, and the structurally distinct projection page release phrase. A visible `Last Update` is update evidence only. Nested child-artifact release phrases on a meeting page, HTTP `Last-Modified`, meeting dates, body prose, and retrieval time never become artifact publication evidence.
 
 ## Other Announcements governance
 

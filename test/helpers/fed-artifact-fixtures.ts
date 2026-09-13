@@ -276,7 +276,8 @@ function statementPageArtifact(
   const pageUrl = calendar.representations[0]?.url;
   if (pageUrl === undefined) throw new Error("Statement page URL missing");
   const page = parseFedArtifactPageMetadata(pageFixture(), {
-    pageUrl,
+    requestedUrl: pageUrl,
+    finalUrl: pageUrl,
     retrievedAt: "2026-08-25T02:30:00.000Z",
   });
   if (page.kind !== "parsed") throw new Error("Page fixture corrupt");

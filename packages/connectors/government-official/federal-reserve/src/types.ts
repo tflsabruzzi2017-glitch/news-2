@@ -218,6 +218,10 @@ export type FedCalendarParseResult =
 
 export interface FedArtifactPageMetadata {
   readonly canonicalUrl: string;
+  readonly canonicalUrlOrigin:
+    | "fed_page_canonical_link"
+    | "fed_page_final_response_url"
+    | "fed_page_requested_url";
   readonly representations: readonly FedArtifactRepresentation[];
   readonly publicationTimeEvidence: FedPublicationTimeEvidence | null;
   readonly updateTimeEvidence: FedUpdateTimeEvidence | null;

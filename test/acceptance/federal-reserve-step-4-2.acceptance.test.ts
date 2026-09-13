@@ -713,19 +713,45 @@ describe("Federal Reserve Board / FOMC Step 4.2 deterministic acceptance", () =>
     expect(blocked.transport.requests).toHaveLength(0);
     expect(blocked.budget.acquisitions).toHaveLength(0);
     const pageMetadata = parseFedArtifactPageMetadata(
-      fixture("pages/statement.html"),
+      fixture("pages/statement-production-no-canonical.html"),
       {
-        pageUrl:
-          "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+        requestedUrl:
+          "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260128a.htm",
+        finalUrl:
+          "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260128a.htm",
         retrievedAt: "2026-08-25T00:00:00.000Z",
       },
     );
     expect(pageMetadata).toMatchObject({
       kind: "parsed",
-      ignoredExternalRepresentationCount: 1,
+      canonicalUrlOrigin: "fed_page_final_response_url",
+      publicationTimeEvidence: {
+        timestamp: {
+          value: "2026-01-28T19:00:00.000Z",
+          origin: "fed_artifact_page_release_datetime",
+        },
+      },
     });
     if (pageMetadata.kind !== "parsed") return;
     expect(pageMetadata.representations).toEqual([
+      expect.objectContaining({
+        format: "html",
+        retrievalPolicy: "metadata_html_only",
+      }),
+    ]);
+    const representationMetadata = parseFedArtifactPageMetadata(
+      fixture("pages/statement.html"),
+      {
+        requestedUrl:
+          "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+        finalUrl:
+          "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+        retrievedAt: "2026-08-25T00:00:00.000Z",
+      },
+    );
+    expect(representationMetadata.kind).toBe("parsed");
+    if (representationMetadata.kind !== "parsed") return;
+    expect(representationMetadata.representations).toEqual([
       expect.objectContaining({
         format: "html",
         retrievalPolicy: "metadata_html_only",
@@ -735,7 +761,7 @@ describe("Federal Reserve Board / FOMC Step 4.2 deterministic acceptance", () =>
         retrievalPolicy: "reference_only",
       }),
     ]);
-    expect(JSON.stringify(pageMetadata)).not.toMatch(
+    expect(JSON.stringify([pageMetadata, representationMetadata])).not.toMatch(
       /transcript|pageBody|contentBody/iu,
     );
   });

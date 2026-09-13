@@ -101,6 +101,15 @@ describe("Federal Reserve discovery adapter", () => {
     ).toEqual(
       expect.arrayContaining(["rss", "fomc_calendar", "artifact_page"]),
     );
+    expect(
+      resolved[0]?.artifact.discoveryEvidence.find(
+        ({ kind }) => kind === "artifact_page",
+      ),
+    ).toMatchObject({
+      pageUrl:
+        "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+      relationshipOrigin: "fed_page_final_response_url",
+    });
   });
 
   it("reconciles only official HTML when metadata is needed and never fetches media", async () => {
@@ -205,7 +214,7 @@ function pageSuccess(url: string): FedHttpResult {
   const body = `<!doctype html><html lang="en"><head>
     <title>Official Federal Reserve artifact</title>
     <meta name="fed:release-datetime" content="${release}" />
-    <link rel="canonical" href="${url}" />
+    <meta property="og:url" content="${url}" />
   </head><body><article>Ignored body</article></body></html>`;
   return {
     kind: "success",

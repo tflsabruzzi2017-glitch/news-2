@@ -2,7 +2,7 @@
 
 **Date:** 2026-08-25
 
-**Status:** Deterministic calendar compatibility correction implemented; live retry not authorized
+**Status:** Two distinct production-shape incompatibilities recorded and corrected deterministically; no further live retry authorized
 
 **Connector commit:** `b96e9bc08a0f015e1d1727a1d69f7a80447fecfb`
 
@@ -145,3 +145,55 @@ Explicit HTML and PDF links are deduplicated and retained as representations of 
 Official-shaped fixtures now cover January and March 2026, a starred SEP meeting, a future meeting with no artifacts, July RSS/calendar overlap, current/previous-year bounds, a 2025 cross-month block, a one-day notation vote, a year boundary, duplicate representations, explicit minutes release dates, unknown labels, missing year structure, and malformed meeting dates. RSS/calendar convergence continues through the unchanged identity resolver.
 
 No canonical contract, database table, migration, resolved identity rule, publication precedence, bootstrap rule, mapper, persistence transaction, scheduler, checkpoint, HTTP policy, production composition, live transport, RSS parser, or Other Announcements rule changed. The deterministic correction therefore requires no canonical/schema/runtime architecture redesign. Another live request remains prohibited until this focused commit and its complete offline Fed/SEC regression evidence are approved separately.
+
+---
+
+# Live calendar retry — artifact-page canonical metadata incompatibility
+
+**Observed:** 2026-09-07T12:28:48.998Z through 2026-09-07T12:29:50.229Z
+
+**Status:** Live gate stopped after first calendar poll; no second poll authorized by the stop conditions
+
+**Connector commit:** `c78ff9a23ee57d9817f8321b68edff16af85dd1c`
+
+## Isolated run evidence
+
+The separately authorized retry used `federal_reserve_production_pipeline_v1`, a new database migrated through committed migrations `0001_sec_edgar_ingestion` and `0002_federal_reserve_ingestion`, the monitored identifying User-Agent, exact process-local `FEDERAL_RESERVE_LIVE_ENABLED=true`, disabled SEC live access, and the approved source limiter of one request per second with burst one. Only `poll-once --scope fomc_calendar` was invoked.
+
+The official calendar request returned HTTP 200 with `Last-Modified: Wed, 19 Aug 2026 18:00:38 GMT` and no ETag. The corrected semantic calendar parser established an enumerable snapshot rather than returning `INVALID_CALENDAR_STRUCTURE`. Its bounded current/previous-year discovery produced 60 in-scope artifact groups and counted 148 artifacts outside the configured discovery years.
+
+Because the calendar itself supplied no sufficient publication evidence for those 60 artifacts, the existing bounded reconciliation path requested the official HTML metadata representation for each group. The shared rate-state version advanced to 61 over approximately 61 seconds, evidencing one calendar request plus 60 limiter-governed reconciliation attempts. Every reconciliation response reached the artifact-page metadata parser, but every item produced `MISSING_CANONICAL_URL`. The poll therefore completed durably with counts `accepted=0`, `unchanged=0`, `versioned=0`, `filtered=0`, and `quarantined=60`, returning CLI exit code 3. All 60 quarantine records have distinct safe diagnostic references and replay state `available`.
+
+The completed checkpoint retained the calendar response fingerprint, `durableOutcomeCount=60`, `outOfBoundsCount=148`, and the 60 quarantined outcomes. `fomc_calendar` remained healthy, the connector circuit remained allowed with no circuit row, no lease remained held, and no dead-letter job was created. Canonical items, versions, observations, Fed metadata, representations, discovery receipts, and ledger records all remained at zero. Database foreign-key checking returned no rows and `integrity_check` returned `ok`.
+
+## New incompatibility and stop decision
+
+The production artifact-page parser requires an explicit `<link rel="canonical" href="…">` element before it will accept otherwise official page metadata. All 60 official HTML reconciliation responses lacked that exact evidence as recognized by the frozen parser and were quarantined as `MISSING_CANONICAL_URL`. The isolated run did not retain full page bodies, so this record does not infer whether the Board publishes canonical identity through another explicit page element or whether another official response form was returned. Determining that requires a separate bounded evidence/design review; the live gate cannot assume the requested artifact URL is canonical, loosen validation, or fabricate page identity.
+
+This is distinct from the corrected FOMC calendar structure. The top-level page now enumerates rather than entering snapshot quarantine, but no artifact can complete publication-evidence reconciliation under the current page-metadata contract. Consequently, artifact-type counts, representative persisted identities, HTML/PDF persistence convergence, publication provenance, RSS/calendar persisted identity convergence, and second-poll idempotency cannot be accepted from this run.
+
+Work stopped immediately after inspecting the first poll's durable outcomes. No second calendar poll, RSS request, code change, schema change, parser relaxation, database patch, or unrelated scope request was performed. The live result at this commit is **FAIL**. A separately approved compatibility investigation/correction is required before another live retry.
+
+## Artifact-page metadata compatibility-gate finding
+
+The approved intermediate gate traced `MISSING_CANONICAL_URL` to `parser-page-metadata.ts`. The parser accepted only the first `<link>` whose `rel` token included `canonical`; absence was immediately malformed. The accepted value was then reused as artifact-page discovery evidence, the primary HTML representation, canonical-URL-fallback identity evidence, and the evidence URL for page publication/update metadata. The frozen design requires a conservative validated official URL but never mandates that exact HTML element. FED-AC-03, FED-AC-04, and FED-AC-06 had passed against a universal synthetic page fixture containing that tag, so they did not expose the stricter implementation assumption.
+
+A bounded read-only review of six real official page families—statement, implementation note, minutes, press-conference meeting page, projection materials, and longer-run strategy—found the same production pattern: HTTP 200 `text/html`, stable requested/final HTTPS URLs on `www.federalreserve.gov`, no redirects, one matching `og:url`, and no literal canonical link. Statement and strategy pages expose an article date and explicit `For release at` clock. The implementation page exposes an article date without a clock. The projection accessible page exposes a standalone release date/time/zone phrase. Minutes and the press-conference meeting page do not expose trustworthy artifact-level release metadata in the same form; the meeting page's `Released` phrases describe linked child artifacts. Every family exposes `Last Update`, which remains update evidence only.
+
+This confirms that live failure #2 was an overly strict artifact-page canonical-tag assumption, distinct from live failure #1's fixture-only calendar DOM assumption. The detailed evidence matrix and observed/documented/policy/fixture classification are in `docs/connectors/federal-reserve-production-shape-review.md`.
+
+## Approved narrow artifact-page correction
+
+The page parser now receives both the requested artifact URL and the Fed client's validated final response URL. Its selected URL hierarchy is:
+
+1. valid explicit canonical link when present and consistent;
+2. validated final response URL;
+3. validated requested official URL only when final-response evidence is absent.
+
+All candidates remain subject to HTTPS, approved host/path, credential, fragment, raw/encoded traversal, and existing redirect-boundary rules. Official-page `og:url` is validated as corroborating evidence and must agree but does not outrank final-response provenance. Unsafe candidates are rejected, conflicting trustworthy evidence becomes `CONFLICTING_PAGE_URL_EVIDENCE`, and missing all trustworthy evidence becomes `MISSING_TRUSTWORTHY_PAGE_URL`. A missing literal canonical link alone is no longer corruption.
+
+Production-shaped deterministic fixtures cover all six reviewed page families, retained canonical-tag behavior, no-canonical behavior, explicit release instants, page-date precision, calendar-only release fallback, final/requested URL fallback, approved redirect evidence, safe normalization, external/unsafe URLs, missing evidence, and conflicting evidence. `Last Update` remains update-only; minutes and meeting-page child prose cannot become artifact publication time.
+
+The selected URL still feeds the unchanged identity resolver. FOMC identity remains meeting key plus artifact type and optional official discriminator; RSS/calendar/page and HTML/PDF convergence rules are unchanged. There is no schema, migration, canonical contract, persistence, scheduler, checkpoint, HTTP retry/rate-limit/status, live transport, RSS, calendar, governance, or product-scope change.
+
+No Federal Reserve or SEC connector live request was made during this correction stage. Another live smoke remains unauthorized until this focused compatibility commit and complete deterministic regression are separately approved.

@@ -148,7 +148,17 @@
       "malformed-calendar.html",
       "missing-year.html"
     ],
-    "pages": ["statement.html", "minutes.html", "malformed-page.html"],
+    "pages": [
+      "statement.html",
+      "minutes.html",
+      "malformed-page.html",
+      "statement-production-no-canonical.html",
+      "implementation-production.html",
+      "minutes-production.html",
+      "press-conference-production.html",
+      "projection-production.html",
+      "strategy-production.html"
+    ],
     "vectors": ["identity-vectors.json", "bootstrap-vectors.json"]
   }
 }

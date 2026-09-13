@@ -21,6 +21,8 @@ A live smoke requires separate approval after the complete Fed deterministic acc
 - Run targeted `poll-once --scope <scope-key>` through `federal_reserve_production_pipeline_v1`.
 - Verify identifying User-Agent, allowed host, shared limiter, HTTP result, validators, poll run, checkpoint, receipt, canonical item/version/observation, Fed metadata, representations, ledger, and health.
 - Confirm no PDF/media body or external host was requested.
+- For reconciled artifact pages, record requested and final URL evidence, any literal canonical or `og:url` metadata, the selected URL origin, publication origin/precision, and any URL-evidence inconsistency reason.
+- Sample statement, implementation-note, minutes, press-conference, projection, and strategy families when present; verify that nested child-artifact release phrases and `Last Update` are not substituted for the artifact's release time.
 - Repeat the same targeted poll and prove unchanged idempotency and conditional 304 behavior when validators are supplied.
 - Inspect quarantine, filtered decisions, dead letters, circuit state, and operational events.
 

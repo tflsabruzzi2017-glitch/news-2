@@ -141,7 +141,11 @@ export class FedDiscoveryAdapter {
         if (response.kind === "success") {
           const metadata = parseFedArtifactPageMetadata(
             new TextDecoder().decode(response.body),
-            { pageUrl: response.finalUrl, retrievedAt: response.receivedAt },
+            {
+              requestedUrl: pageUrl,
+              finalUrl: response.finalUrl,
+              retrievedAt: response.receivedAt,
+            },
           );
           if (metadata.kind === "parsed") {
             evidence = [...group, pageDiscovery(group[0], metadata)];
@@ -342,7 +346,7 @@ function pageDiscovery(
       {
         kind: "artifact_page",
         pageUrl: metadata.canonicalUrl,
-        relationshipOrigin: "fed_page_canonical_link",
+        relationshipOrigin: metadata.canonicalUrlOrigin,
       },
     ],
     officialIdentifiers: [],
@@ -350,7 +354,7 @@ function pageDiscovery(
       {
         identityBasis: "canonical_url_fallback",
         value: metadata.canonicalUrl,
-        origin: "fed_page_canonical_link",
+        origin: metadata.canonicalUrlOrigin,
       },
     ],
     resolvedIdentity: null,

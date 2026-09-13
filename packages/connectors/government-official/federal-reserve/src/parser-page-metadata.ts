@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import type {
+  FedArtifactPageMetadata,
   FedArtifactPageMetadataResult,
   FedArtifactRepresentation,
   FedPublicationTimeEvidence,
@@ -8,7 +9,8 @@ import type {
 } from "./types.js";
 
 export interface ParseFedArtifactPageInput {
-  readonly pageUrl: string;
+  readonly requestedUrl: string | null;
+  readonly finalUrl: string | null;
   readonly retrievedAt: string;
 }
 
@@ -17,45 +19,26 @@ export function parseFedArtifactPageMetadata(
   input: ParseFedArtifactPageInput,
 ): FedArtifactPageMetadataResult {
   const safePageFingerprint = fingerprint(html);
-  if (!isApprovedFedUrl(input.pageUrl)) {
+  const pageUrl = resolvePageUrlEvidence(html, input);
+  if (pageUrl.kind === "malformed") {
     return {
       kind: "malformed",
-      reasonCodes: ["UNSAFE_PAGE_URL"],
+      reasonCodes: [pageUrl.reasonCode],
       safePageFingerprint,
     };
   }
-  const canonicalValue = findLink(html, "canonical")?.href ?? null;
-  if (canonicalValue === null) {
-    return {
-      kind: "malformed",
-      reasonCodes: ["MISSING_CANONICAL_URL"],
-      safePageFingerprint,
-    };
-  }
-  const canonicalUrl = resolveApprovedFedUrl(canonicalValue, input.pageUrl);
-  if (canonicalUrl === null) {
-    return {
-      kind: "malformed",
-      reasonCodes: ["UNSAFE_CANONICAL_URL"],
-      safePageFingerprint,
-    };
-  }
+  const { canonicalUrl, origin: canonicalUrlOrigin } = pageUrl;
 
-  const release = findMeta(html, "fed:release-datetime");
-  const update = findMeta(html, "fed:last-update-datetime");
-  const publicationTimeEvidence = parsePublicationEvidence(
-    release,
-    canonicalUrl,
-  );
-  const updateTimeEvidence = parseUpdateEvidence(update, canonicalUrl);
-  if (release !== null && publicationTimeEvidence === null) {
+  const publication = extractPublicationEvidence(html, canonicalUrl);
+  const update = extractUpdateEvidence(html, canonicalUrl);
+  if (publication.kind === "invalid") {
     return {
       kind: "malformed",
       reasonCodes: ["INVALID_PAGE_RELEASE_DATETIME"],
       safePageFingerprint,
     };
   }
-  if (update !== null && updateTimeEvidence === null) {
+  if (update.kind === "invalid") {
     return {
       kind: "malformed",
       reasonCodes: ["INVALID_PAGE_UPDATE_DATETIME"],
@@ -69,14 +52,15 @@ export function parseFedArtifactPageMetadata(
       format: "html",
       mediaType: "text/html",
       role: "primary",
-      relationshipOrigin: "fed_page_canonical_link",
+      relationshipOrigin: canonicalUrlOrigin,
       discoveredVia: "artifact_page",
       retrievalPolicy: "metadata_html_only",
     },
   ];
   let ignoredExternalRepresentationCount = 0;
+  const resolutionBase = input.finalUrl ?? input.requestedUrl ?? canonicalUrl;
   for (const link of findLinks(html, "alternate")) {
-    const url = resolveApprovedFedUrl(link.href, input.pageUrl);
+    const url = resolveApprovedFedUrl(link.href, resolutionBase);
     if (url === null) {
       ignoredExternalRepresentationCount += 1;
       continue;
@@ -100,9 +84,11 @@ export function parseFedArtifactPageMetadata(
   return {
     kind: "parsed",
     canonicalUrl,
+    canonicalUrlOrigin,
     representations,
-    publicationTimeEvidence,
-    updateTimeEvidence,
+    publicationTimeEvidence:
+      publication.kind === "present" ? publication.evidence : null,
+    updateTimeEvidence: update.kind === "present" ? update.evidence : null,
     languageEvidence:
       language === null
         ? { kind: "absent", reason: "page_language_not_supplied" }
@@ -138,44 +124,144 @@ export function parseFedArtifactPageMetadata(
   };
 }
 
-function parsePublicationEvidence(
-  value: string | null,
+type EvidenceExtraction<T> =
+  | { readonly kind: "absent" }
+  | { readonly kind: "invalid" }
+  | { readonly kind: "present"; readonly evidence: T };
+
+function extractPublicationEvidence(
+  html: string,
   evidenceUrl: string,
-): FedPublicationTimeEvidence | null {
-  const timestamp = parseExplicitDateTime(value);
-  return timestamp === null
-    ? null
+): EvidenceExtraction<FedPublicationTimeEvidence> {
+  const explicitMeta = findMeta(html, "fed:release-datetime");
+  if (explicitMeta !== null) {
+    const timestamp = parseExplicitDateTime(explicitMeta);
+    return timestamp === null
+      ? { kind: "invalid" }
+      : {
+          kind: "present",
+          evidence: {
+            kind: "publication",
+            timestamp: {
+              value: timestamp,
+              precision: "second",
+              timezone: "UTC",
+              origin: "fed_artifact_page_release_datetime",
+            },
+            precedence: 1,
+            evidenceUrl,
+            discoveredVia: "artifact_page",
+          },
+        };
+  }
+
+  const articleDateText = findImmediateTextByClass(html, "article__time");
+  const articleDate = parsePageDate(articleDateText);
+  if (articleDateText !== null && articleDate === null) {
+    return { kind: "invalid" };
+  }
+  const releaseTimeText = findImmediateTextByClass(html, "releaseTime");
+  if (releaseTimeText !== null) {
+    const timestamp = parseReleaseTimeWithDate(releaseTimeText, articleDate);
+    return timestamp === null
+      ? { kind: "invalid" }
+      : publicationAtSecond(timestamp, evidenceUrl);
+  }
+
+  const standaloneRelease = isProjectionPage(evidenceUrl)
+    ? findStandaloneReleaseParagraph(html)
+    : null;
+  if (standaloneRelease !== null) {
+    const timestamp = parseStandaloneReleaseDateTime(standaloneRelease);
+    return timestamp === null
+      ? { kind: "invalid" }
+      : publicationAtSecond(timestamp, evidenceUrl);
+  }
+
+  return articleDate === null
+    ? { kind: "absent" }
     : {
-        kind: "publication",
-        timestamp: {
-          value: timestamp,
-          precision: "second",
-          timezone: "UTC",
-          origin: "fed_artifact_page_release_datetime",
+        kind: "present",
+        evidence: {
+          kind: "publication",
+          timestamp: {
+            value: articleDate,
+            precision: "day",
+            timezone: "America/New_York",
+            origin: "fed_artifact_page_article_date",
+          },
+          precedence: 1,
+          evidenceUrl,
+          discoveredVia: "artifact_page",
         },
-        precedence: 1,
-        evidenceUrl,
-        discoveredVia: "artifact_page",
       };
 }
 
-function parseUpdateEvidence(
-  value: string | null,
+function publicationAtSecond(
+  timestamp: string,
   evidenceUrl: string,
-): FedUpdateTimeEvidence | null {
-  const timestamp = parseExplicitDateTime(value);
+): EvidenceExtraction<FedPublicationTimeEvidence> {
+  return {
+    kind: "present",
+    evidence: {
+      kind: "publication",
+      timestamp: {
+        value: timestamp,
+        precision: "second",
+        timezone: "UTC",
+        origin: "fed_artifact_page_release_datetime",
+      },
+      precedence: 1,
+      evidenceUrl,
+      discoveredVia: "artifact_page",
+    },
+  };
+}
+
+function extractUpdateEvidence(
+  html: string,
+  evidenceUrl: string,
+): EvidenceExtraction<FedUpdateTimeEvidence> {
+  const explicitMeta = findMeta(html, "fed:last-update-datetime");
+  if (explicitMeta !== null) {
+    const timestamp = parseExplicitDateTime(explicitMeta);
+    return timestamp === null
+      ? { kind: "invalid" }
+      : {
+          kind: "present",
+          evidence: {
+            kind: "update",
+            timestamp: {
+              value: timestamp,
+              precision: "second",
+              timezone: "UTC",
+              origin: "fed_artifact_page_last_update",
+            },
+            evidenceUrl,
+            discoveredVia: "artifact_page",
+          },
+        };
+  }
+  const lastUpdateText = findElementTextById(html, "lastUpdate");
+  if (lastUpdateText === null) return { kind: "absent" };
+  const timestamp = parsePageDate(
+    normalizeText(lastUpdateText).replace(/^Last Update:\s*/iu, ""),
+  );
   return timestamp === null
-    ? null
+    ? { kind: "invalid" }
     : {
-        kind: "update",
-        timestamp: {
-          value: timestamp,
-          precision: "second",
-          timezone: "UTC",
-          origin: "fed_artifact_page_last_update",
+        kind: "present",
+        evidence: {
+          kind: "update",
+          timestamp: {
+            value: timestamp,
+            precision: "day",
+            timezone: "America/New_York",
+            origin: "fed_artifact_page_last_update",
+          },
+          evidenceUrl,
+          discoveredVia: "artifact_page",
         },
-        evidenceUrl,
-        discoveredVia: "artifact_page",
       };
 }
 
@@ -192,6 +278,108 @@ function parseExplicitDateTime(value: string | null): string | null {
 interface LinkMetadata {
   readonly href: string;
   readonly type: string | null;
+}
+
+type PageUrlOrigin = FedArtifactPageMetadata["canonicalUrlOrigin"];
+
+type PageUrlResult =
+  | {
+      readonly kind: "resolved";
+      readonly canonicalUrl: string;
+      readonly origin: PageUrlOrigin;
+    }
+  | { readonly kind: "malformed"; readonly reasonCode: string };
+
+function resolvePageUrlEvidence(
+  html: string,
+  input: ParseFedArtifactPageInput,
+): PageUrlResult {
+  const requested = validateOptionalAbsoluteUrl(input.requestedUrl);
+  if (requested.kind === "invalid") {
+    return { kind: "malformed", reasonCode: "UNSAFE_REQUESTED_PAGE_URL" };
+  }
+  const final = validateOptionalAbsoluteUrl(input.finalUrl);
+  if (final.kind === "invalid") {
+    return { kind: "malformed", reasonCode: "UNSAFE_FINAL_PAGE_URL" };
+  }
+  const base = final.value ?? requested.value;
+  const canonicalValue = findLink(html, "canonical")?.href ?? null;
+  const canonical = validateOptionalDocumentUrl(canonicalValue, base);
+  if (canonical.kind === "invalid") {
+    return { kind: "malformed", reasonCode: "UNSAFE_CANONICAL_URL" };
+  }
+  const openGraphValue = findMetaProperty(html, "og:url");
+  const openGraph = validateOptionalDocumentUrl(openGraphValue, base);
+  if (openGraph.kind === "invalid") {
+    return { kind: "malformed", reasonCode: "UNSAFE_OPEN_GRAPH_URL" };
+  }
+
+  const transportEvidence = final.value ?? requested.value;
+  const explicitEvidence = [canonical.value, openGraph.value].filter(
+    (value): value is string => value !== null,
+  );
+  if (new Set(explicitEvidence).size > 1) {
+    return {
+      kind: "malformed",
+      reasonCode: "CONFLICTING_PAGE_URL_EVIDENCE",
+    };
+  }
+  if (
+    transportEvidence !== null &&
+    explicitEvidence.some((value) => value !== transportEvidence)
+  ) {
+    return {
+      kind: "malformed",
+      reasonCode: "CONFLICTING_PAGE_URL_EVIDENCE",
+    };
+  }
+  if (canonical.value !== null) {
+    return {
+      kind: "resolved",
+      canonicalUrl: canonical.value,
+      origin: "fed_page_canonical_link",
+    };
+  }
+  if (final.value !== null) {
+    return {
+      kind: "resolved",
+      canonicalUrl: final.value,
+      origin: "fed_page_final_response_url",
+    };
+  }
+  if (requested.value !== null) {
+    return {
+      kind: "resolved",
+      canonicalUrl: requested.value,
+      origin: "fed_page_requested_url",
+    };
+  }
+  return { kind: "malformed", reasonCode: "MISSING_TRUSTWORTHY_PAGE_URL" };
+}
+
+type OptionalUrlValidation =
+  | { readonly kind: "valid"; readonly value: string | null }
+  | { readonly kind: "invalid" };
+
+function validateOptionalAbsoluteUrl(
+  value: string | null,
+): OptionalUrlValidation {
+  if (value === null) return { kind: "valid", value: null };
+  const resolved = resolveApprovedFedUrl(value, null);
+  return resolved === null
+    ? { kind: "invalid" }
+    : { kind: "valid", value: resolved };
+}
+
+function validateOptionalDocumentUrl(
+  value: string | null,
+  baseUrl: string | null,
+): OptionalUrlValidation {
+  if (value === null) return { kind: "valid", value: null };
+  const resolved = resolveApprovedFedUrl(value, baseUrl);
+  return resolved === null
+    ? { kind: "invalid" }
+    : { kind: "valid", value: resolved };
 }
 
 function findLink(html: string, relationship: string): LinkMetadata | null {
@@ -221,6 +409,16 @@ function findMeta(html: string, name: string): string | null {
   return null;
 }
 
+function findMetaProperty(html: string, property: string): string | null {
+  for (const match of html.matchAll(/<meta\b([^>]*)>/giu)) {
+    const attributes = parseAttributes(match[1] ?? "");
+    if (attributes.property?.toLowerCase() === property.toLowerCase()) {
+      return clean(attributes.content);
+    }
+  }
+  return null;
+}
+
 function parseAttributes(value: string): Readonly<Record<string, string>> {
   return Object.fromEntries(
     [
@@ -234,9 +432,13 @@ function parseAttributes(value: string): Readonly<Record<string, string>> {
   );
 }
 
-function resolveApprovedFedUrl(value: string, baseUrl: string): string | null {
+function resolveApprovedFedUrl(
+  value: string,
+  baseUrl: string | null,
+): string | null {
+  if (hasUnsafeRawPath(value)) return null;
   try {
-    const url = new URL(value, baseUrl);
+    const url = baseUrl === null ? new URL(value) : new URL(value, baseUrl);
     return isApprovedFedUrl(url.href) ? url.href : null;
   } catch {
     return null;
@@ -250,11 +452,165 @@ function isApprovedFedUrl(value: string): boolean {
       url.protocol === "https:" &&
       url.hostname === "www.federalreserve.gov" &&
       url.username === "" &&
-      url.password === ""
+      url.password === "" &&
+      url.hash === "" &&
+      approvedArtifactPath(url.pathname)
     );
   } catch {
     return false;
   }
+}
+
+function approvedArtifactPath(pathname: string): boolean {
+  return [
+    "/monetarypolicy/",
+    "/newsevents/pressreleases/",
+    "/newsevents/speech/",
+    "/newsevents/testimony/",
+  ].some((prefix) => pathname.startsWith(prefix));
+}
+
+function isProjectionPage(value: string): boolean {
+  return /^\/monetarypolicy\/fomcprojtabl[^/]*\.html?$/iu.test(
+    new URL(value).pathname,
+  );
+}
+
+function hasUnsafeRawPath(value: string): boolean {
+  if (/\\|%2f|%5c/iu.test(value)) return true;
+  const withoutQuery = value.split(/[?#]/u, 1)[0] ?? "";
+  const path = /^[A-Za-z][A-Za-z0-9+.-]*:\/\//u.test(withoutQuery)
+    ? (/^([A-Za-z][A-Za-z0-9+.-]*:\/\/[^/]*)(\/.*)?$/u.exec(
+        withoutQuery,
+      )?.[2] ?? "/")
+    : withoutQuery;
+  return path.split("/").some((segment) => {
+    const expanded = segment.replace(/%2e/giu, ".");
+    return expanded === "." || expanded === "..";
+  });
+}
+
+function findImmediateTextByClass(
+  html: string,
+  className: string,
+): string | null {
+  for (const match of html.matchAll(
+    /<([A-Za-z][A-Za-z0-9]*)\b([^>]*)>([^<]*)/gu,
+  )) {
+    const attributes = parseAttributes(match[2] ?? "");
+    if ((attributes.class ?? "").split(/\s+/u).includes(className)) {
+      return normalizeText(match[3] ?? "");
+    }
+  }
+  return null;
+}
+
+function findElementTextById(html: string, id: string): string | null {
+  const escaped = id.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  const match = new RegExp(
+    `<([A-Za-z][A-Za-z0-9]*)\\b([^>]*\\bid=["']${escaped}["'][^>]*)>([\\s\\S]*?)<\\/\\1\\s*>`,
+    "iu",
+  ).exec(html);
+  return match === null ? null : normalizeText(stripTags(match[3] ?? ""));
+}
+
+function findStandaloneReleaseParagraph(html: string): string | null {
+  for (const match of html.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p\s*>/giu)) {
+    const text = normalizeText(stripTags(match[1] ?? ""));
+    if (/^For release at\b/iu.test(text)) return text;
+  }
+  return null;
+}
+
+const pageMonths = new Map<string, number>([
+  ["january", 1],
+  ["february", 2],
+  ["march", 3],
+  ["april", 4],
+  ["may", 5],
+  ["june", 6],
+  ["july", 7],
+  ["august", 8],
+  ["september", 9],
+  ["october", 10],
+  ["november", 11],
+  ["december", 12],
+]);
+
+function parsePageDate(value: string | null): string | null {
+  if (value === null) return null;
+  const match = /^([A-Za-z]+)\s+(\d{1,2}),\s+(\d{4})$/u.exec(
+    normalizeText(value),
+  );
+  if (match === null) return null;
+  const month = pageMonths.get((match[1] ?? "").toLowerCase());
+  if (month === undefined) return null;
+  const year = match[3] ?? "";
+  const result = `${year}-${String(month).padStart(2, "0")}-${String(
+    Number(match[2]),
+  ).padStart(2, "0")}`;
+  const date = new Date(`${result}T00:00:00.000Z`);
+  return !Number.isNaN(date.valueOf()) &&
+    date.toISOString().slice(0, 10) === result
+    ? result
+    : null;
+}
+
+function parseReleaseTimeWithDate(
+  value: string,
+  date: string | null,
+): string | null {
+  if (date === null) return null;
+  const match =
+    /^For release at\s+(\d{1,2}):(\d{2})\s+([ap])\.m\.\s*,?\s*(EST|EDT)$/iu.exec(
+      normalizeText(value),
+    );
+  return match === null ? null : easternDateTime(date, match);
+}
+
+function parseStandaloneReleaseDateTime(value: string): string | null {
+  const match =
+    /^For release at\s+(\d{1,2}):(\d{2})\s+([ap])\.m\.\s*,?\s*(EST|EDT)\s*,?\s*([A-Za-z]+\s+\d{1,2},\s+\d{4})$/iu.exec(
+      normalizeText(value),
+    );
+  if (match === null) return null;
+  const date = parsePageDate(match[5] ?? null);
+  return date === null ? null : easternDateTime(date, match);
+}
+
+function easternDateTime(date: string, match: RegExpExecArray): string | null {
+  const hour12 = Number(match[1]);
+  const minute = Number(match[2]);
+  const meridiem = (match[3] ?? "").toLowerCase();
+  const zone = (match[4] ?? "").toUpperCase();
+  if (
+    hour12 < 1 ||
+    hour12 > 12 ||
+    minute < 0 ||
+    minute > 59 ||
+    !["a", "p"].includes(meridiem) ||
+    !["EST", "EDT"].includes(zone)
+  ) {
+    return null;
+  }
+  const hour24 = (hour12 % 12) + (meridiem === "p" ? 12 : 0);
+  const offsetHours = zone === "EST" ? 5 : 4;
+  const timestamp = new Date(
+    `${date}T${String(hour24).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00.000Z`,
+  );
+  return Number.isNaN(timestamp.valueOf())
+    ? null
+    : new Date(
+        timestamp.valueOf() + offsetHours * 60 * 60 * 1000,
+      ).toISOString();
+}
+
+function stripTags(value: string): string {
+  return decodeHtml(value.replace(/<[^>]+>/gu, " "));
+}
+
+function normalizeText(value: string): string {
+  return decodeHtml(value).replace(/\s+/gu, " ").trim();
 }
 
 function clean(value: string | undefined): string | null {
