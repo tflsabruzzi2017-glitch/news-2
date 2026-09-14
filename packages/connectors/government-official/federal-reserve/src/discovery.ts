@@ -10,7 +10,11 @@ import { resolveFedArtifactIdentity } from "./identity.js";
 import { parseFedFomcCalendar } from "./parser-calendar.js";
 import { parseFedArtifactPageMetadata } from "./parser-page-metadata.js";
 import { parseFedRssSnapshot } from "./parser-rss.js";
-import { encodeFedSafeUrlDiagnosticReference } from "./safe-diagnostics.js";
+import { classifyFedPressConferenceContainerPage } from "./press-conference-container.js";
+import {
+  encodeFedSafePublicationDiagnosticReference,
+  encodeFedSafeUrlDiagnosticReference,
+} from "./safe-diagnostics.js";
 import {
   evaluateFedBootstrapEligibility,
   resolveFedPublicationEvidence,
@@ -220,7 +224,11 @@ export class FedDiscoveryAdapter {
           artifact,
           rawMetadataReferences: artifact.rawMetadataReferences,
           observedAt: artifact.observedAt,
-          safeDiagnosticReference: null,
+          safeDiagnosticReference: publication.reasonCodes.includes(
+            "MISSING_PUBLICATION_EVIDENCE",
+          )
+            ? missingPublicationDiagnosticReference(artifact)
+            : null,
         });
         continue;
       }
@@ -457,8 +465,10 @@ function classifyNonpublishableContainer(
   ) {
     return null;
   }
-  const safePage = safeContainerPage(calendarEvidence.artifactUrl);
-  if (safePage === null) return null;
+  const page = classifyFedPressConferenceContainerPage(
+    calendarEvidence.artifactUrl,
+  );
+  if (page === null) return null;
   return {
     kind: "filtered_nonpublishable_container",
     ruleVersion: "fed-press-conference-container-v1",
@@ -466,7 +476,7 @@ function classifyNonpublishableContainer(
     meetingKey: meeting.meetingKey,
     artifactLabel: "Press Conference",
     artifactType: "press_conference",
-    safeOfficialPageReference: safePage,
+    safeOfficialPageReference: page.safeOfficialPageReference,
     safeDiscoveryReference: sha256(
       JSON.stringify(artifact.rawMetadataReferences),
     ),
@@ -497,24 +507,27 @@ function diagnosticReference(
   });
 }
 
-function safeContainerPage(value: string): string | null {
-  try {
-    const url = new URL(value);
-    if (
-      url.protocol !== "https:" ||
-      url.hostname !== "www.federalreserve.gov" ||
-      url.username !== "" ||
-      url.password !== "" ||
-      !/^\/monetarypolicy\/fomcpressconf\d{8}\.html?$/u.test(url.pathname)
-    ) {
-      return null;
-    }
-    url.search = "";
-    url.hash = "";
-    return url.href;
-  } catch {
-    return null;
-  }
+function missingPublicationDiagnosticReference(
+  artifact: FedResolvedArtifact,
+): string {
+  const calendarEvidence = artifact.discoveryEvidence.find(
+    (evidence) => evidence.kind === "fomc_calendar",
+  );
+  const page =
+    calendarEvidence?.kind === "fomc_calendar"
+      ? classifyFedPressConferenceContainerPage(calendarEvidence.artifactUrl)
+      : null;
+  return encodeFedSafePublicationDiagnosticReference({
+    sourceId: artifact.sourceId,
+    scopeKey: artifact.scopeKey,
+    meetingKey: artifact.meetingMetadata?.meetingKey ?? null,
+    artifactType: artifact.artifactType,
+    safeArtifactReference: sha256(
+      JSON.stringify(artifact.rawMetadataReferences),
+    ),
+    pagePathFamily: page?.pagePathFamily ?? "unknown",
+    reason: "MISSING_PUBLICATION_EVIDENCE",
+  });
 }
 
 function sha256(value: string): string {

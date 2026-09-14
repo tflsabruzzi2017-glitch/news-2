@@ -4,7 +4,7 @@
 
 **Scope:** Federal Reserve Step 4.2 artifact-page metadata only
 
-**Status:** Extended after live failure #3; Press Conference container semantics, the Open Graph trust model, safe diagnostics, and historical poll evidence have passed deterministic offline verification. Another live smoke still requires separate approval.
+**Status:** Extended through live failure #4; both known Press Conference official path families now have deterministic offline coverage. Another live smoke still requires separate approval.
 
 This review followed the second FOMC calendar live-smoke stop. It used a bounded, read-only inspection of official `www.federalreserve.gov` HTML responses and response headers. It was not a connector poll, did not use the production ingestion pipeline, and did not download PDF, video, audio, transcript, or external-media bodies. Minimal committed fixtures retain only the metadata structures necessary for deterministic tests; full production page bodies are not stored.
 
@@ -83,7 +83,7 @@ The 2026-09-13 calendar live run produced 13 quarantines, but they were not one 
 
 Twelve exact calendar labels named `Press Conference` resolved to validated official meeting/landing pages but had no independent artifact publication evidence. Refusing to manufacture `published_at` was the expected semantic protection: meeting date, event time, nested Statement/Implementation Note/Minutes/Projection release times, transcript/video timestamps, Last Update, HTTP Last-Modified, and retrieval time remain prohibited substitutes.
 
-The calendar-labeled landing page is classified as a non-publishable event/container only when the exact label, official `fomcpressconfYYYYMMDD.htm[l]` path, absent independent artifact-level publication evidence, and null discriminator all agree. Its result is `filtered_nonpublishable_container`; it creates no SourceItem, version, observation, Fed artifact metadata, representation, discovery receipt, or artifact-ledger identity. The decision occurs before seven-day artifact bootstrap because the discovered object is not an artifact. This does not make meeting date an eligibility input.
+The calendar-labeled landing page is classified as a non-publishable event/container only when the exact label, one of the two explicitly approved official `fomcpressconfYYYYMMDD.htm[l]` or `fomcpresconfYYYYMMDD.htm[l]` paths, absent independent artifact-level publication evidence, and null discriminator all agree. Its result is `filtered_nonpublishable_container`; it creates no SourceItem, version, observation, Fed artifact metadata, representation, discovery receipt, or artifact-ledger identity. The decision occurs before seven-day artifact bootstrap because the discovered object is not an artifact. This does not make meeting date an eligibility input.
 
 Separately published official press-conference material remains covered. An exact official label such as `Press Conference Transcript`, with its own approved publication evidence, receives discriminator `transcript` and its own stable artifact identity. The container can never be promoted or mutated into that child identity; filenames, URL substrings, DOM order, nearby media, and prose do not infer a child artifact. Retrieval remains metadata-only.
 
@@ -124,3 +124,20 @@ Open Graph URL evidence is corroborating only. With safe, consistent requested a
 ```
 
 The hard limit is 64 audit decisions and 32,768 serialized UTF-8 bytes per poll. Validation occurs before successful completion. Exceeding either limit fails closed, stores no partial history, and does not advance the checkpoint; evidence is never truncated. The poll-run envelope, latest checkpoint, endpoint health, and lease completion/release share the existing SQLite completion transaction. A later poll cannot overwrite an earlier poll's `response_counts`, and legacy historical `{}` values remain readable without migration or backfill.
+
+## Live failure #4 — Press Conference official path-family mismatch
+
+The final readiness smoke at `491cdd90da09c2fa8a1ada1c4345f5e4c1828b82` confirmed that publication-time protections and identity behavior remained intact, but the container predicate covered only one of two official Board path spellings:
+
+- `/monetarypolicy/fomcpressconfYYYYMMDD.htm[l]`
+- `/monetarypolicy/fomcpresconfYYYYMMDD.htm[l]`
+
+The previous implementation used only `^/monetarypolicy/fomcpressconf\d{8}\.html?$`. January 2026 used that family and was filtered correctly. The remaining production Press Conference pages used the second, single-`s` `fomcpresconf` family and therefore continued to reach `MISSING_PUBLICATION_EVIDENCE`. This was an explicit path-family coverage defect, not a publication-time, canonical-identity, meeting-key, bootstrap, or schema defect.
+
+The container predicate now uses an exact two-entry Fed-specific allowlist. It requires HTTPS `www.federalreserve.gov`, no credentials/non-default port/fragment, the `/monetarypolicy/` directory, one approved literal basename, a real eight-digit calendar date, and `.htm` or `.html`. It does not use a fuzzy `fomc.*conf` expression or accept arbitrary monetary-policy paths. A query cannot influence matching and is removed from the safe retained reference.
+
+Path family remains classification evidence only. Exact calendar label `Press Conference`, null child discriminator, and absent independent publication evidence are still required. A matching URL under another label, a `Press Conference Transcript`, or a page with genuine artifact release evidence does not become a filtered container. Child artifacts keep their separate identity and publication requirements.
+
+Missing-publication quarantines now retain a bounded `fed-publication-diagnostic-v1` safe reference with source/scope, meeting key, artifact type, safe discovery digest, reason, and `pagePathFamily` equal to `fomcpressconf`, `fomcpresconf`, or `unknown`. It retains no raw URL, query, fragment, credentials, or page body. Known containers remain represented by the existing bounded historical poll-run audit decision rather than quarantine diagnostics.
+
+Production-shaped deterministic coverage includes January 2026 `fomcpressconf`, four 2026 `fomcpresconf` pages, and eight 2025 `fomcpresconf` pages in one 13-container poll. It also rejects wrong hosts/schemes/directories, suffixes, missing or invalid date tokens, fragments, credentials, and unrelated FOMC-looking names. Exactly 64 historical decisions remain valid; more than 64 still fails closed without truncation.

@@ -7,6 +7,7 @@ import type {
   FedFilteredNonpublishableContainerDecision,
   FedScopeKey,
 } from "../../../connectors/government-official/federal-reserve/src/types.js";
+import { classifyFedPressConferenceContainerPage } from "../../../connectors/government-official/federal-reserve/src/press-conference-container.js";
 
 import type { SqliteDatabase } from "./database.js";
 import { inTransaction } from "./transaction.js";
@@ -562,20 +563,10 @@ function isSafeContainerDecision(
 }
 
 function isSafeOfficialContainerReference(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return (
-      url.protocol === "https:" &&
-      url.hostname === "www.federalreserve.gov" &&
-      url.username === "" &&
-      url.password === "" &&
-      url.search === "" &&
-      url.hash === "" &&
-      /^\/monetarypolicy\/fomcpressconf\d{8}\.html?$/u.test(url.pathname)
-    );
-  } catch {
-    return false;
-  }
+  return (
+    classifyFedPressConferenceContainerPage(value)
+      ?.safeOfficialPageReference === value
+  );
 }
 
 function isLegacyEmptyEvidence(

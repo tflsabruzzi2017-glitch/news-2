@@ -2,7 +2,7 @@
 
 **Date:** 2026-08-25
 
-**Status:** Live failure #3 accepted; narrow Press Conference publication-semantics, Open Graph trust/diagnostic, and historical audit-evidence corrections passed deterministic offline verification. No further live retry is authorized.
+**Status:** Live failure #4 accepted; the narrow Press Conference official path-family correction passed deterministic offline verification. No further live retry is authorized.
 
 **Connector commit:** `b96e9bc08a0f015e1d1727a1d69f7a80447fecfb`
 
@@ -320,3 +320,34 @@ Poll-run evidence, checkpoint cursor, endpoint health, and lease completion rema
 ### Frozen boundaries
 
 The correction does not change the canonical SourceItem contract, schema or migrations, artifact external-key algorithm, meeting-key algorithm, canonical identity resolver, RSS/calendar convergence, publication precedence, seven-day bootstrap semantics, transport, retry/rate limit, scheduler selection/cadence, live transport, or SEC behavior. No Federal Reserve or SEC live request is permitted during this deterministic gate.
+
+## Live failure #4 — Press Conference official path-family mismatch
+
+The separately authorized final readiness smoke used commit `491cdd90da09c2fa8a1ada1c4345f5e4c1828b82` and stopped correctly after its first `fomc_calendar` poll. The run enumerated 60 in-bound artifacts, retained 47 outside-bootstrap outcomes, filtered one Press Conference container, and quarantined 12 `press_conference` identities for `MISSING_PUBLICATION_EVIDENCE`. No second poll was made.
+
+The live distribution exposed a narrow predicate mismatch. The implementation and historical-evidence validator accepted only:
+
+```text
+^/monetarypolicy/fomcpressconf\d{8}\.html?$
+```
+
+The correctly filtered January 2026 container used `fomcpressconf`. Other official 2025/2026 meeting pages use `fomcpresconf`, with one `s`, and were excluded from container classification even though their exact calendar label and absence of independent publication evidence were otherwise consistent with the approved container rule.
+
+This is an implementation coverage defect. It does not justify manufacturing publication time, changing meeting or artifact identity, weakening bootstrap, treating a container as a child material, or altering the schema.
+
+### Approved offline path-family correction
+
+The predicate now recognizes exactly two official families:
+
+```text
+/monetarypolicy/fomcpressconfYYYYMMDD.htm[l]
+/monetarypolicy/fomcpresconfYYYYMMDD.htm[l]
+```
+
+Both require a validated HTTPS `www.federalreserve.gov` URL and a valid calendar date. Wrong hosts, schemes, directories, arbitrary suffixes, malformed/missing dates, traversal, fragments, credentials, and loose FOMC-like names remain rejected. Query parameters cannot affect the pathname match and are not retained in the safe reference.
+
+The path family is only corroborating container-classification evidence. Exact `Press Conference` calendar context, no discriminator, and no independent publication evidence remain mandatory. The path does not enter SourceItem identity, `artifact_external_key`, meeting key, publication evidence, or a child discriminator. `Press Conference Transcript` remains a separate possible artifact under its existing exact-label, discriminator, identity, and publication rules.
+
+For future missing-publication quarantines, the existing `safe_diagnostic_reference` now carries a bounded `fed-publication-diagnostic-v1` envelope containing source/scope, safely known meeting key and artifact type, safe discovery digest, reason, and one of the enumerated path-family values `fomcpressconf`, `fomcpresconf`, or `unknown`. It stores no raw URL, query, fragment, credential, or page payload and requires no migration.
+
+The `fed-poll-run-evidence-v1` format and transaction boundary remain unchanged. Deterministic coverage proves one, 13, and exactly 64 container decisions succeed within the approved bound; 65 fails closed without truncation or checkpoint advancement. No live Federal Reserve or SEC access is authorized for this correction.

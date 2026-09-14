@@ -15,7 +15,10 @@ import { FederalReserveClient } from "../../packages/connectors/government-offic
 import { parseFedConnectorConfig } from "../../packages/connectors/government-official/federal-reserve/src/config.js";
 import { FedDiscoveryAdapter } from "../../packages/connectors/government-official/federal-reserve/src/discovery.js";
 import { FederalReservePoller } from "../../packages/connectors/government-official/federal-reserve/src/poller.js";
-import { decodeFedSafeUrlDiagnosticReference } from "../../packages/connectors/government-official/federal-reserve/src/safe-diagnostics.js";
+import {
+  decodeFedSafePublicationDiagnosticReference,
+  decodeFedSafeUrlDiagnosticReference,
+} from "../../packages/connectors/government-official/federal-reserve/src/safe-diagnostics.js";
 import { FedScopeSchedulingService } from "../../packages/connectors/government-official/federal-reserve/src/scheduler.js";
 import type {
   FedDiscoveredArtifact,
@@ -334,6 +337,108 @@ describe("Federal Reserve durable mixed-snapshot polling", () => {
     });
     expect(run?.response_counts).not.toContain("Last Update");
     expect(run?.response_counts).not.toContain("Released January");
+  });
+
+  it("persists thirteen production-shaped Press Conference containers as bounded historical decisions", async () => {
+    const clock = new MutableClock("2026-09-13T15:00:00.000Z");
+    const calendar = await readFile(
+      new URL(
+        "../fixtures/federal-reserve/calendar/press-conference-path-families.html",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const containerPage = await readFile(
+      new URL(
+        "../fixtures/federal-reserve/pages/press-conference-container-family-b.html",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const harness = await setup(
+      clock,
+      new QueueTransport((request) =>
+        request.url.endsWith("fomccalendars.htm")
+          ? response(200, calendar, clock.now(), {
+              "Content-Type": "text/html",
+            })
+          : response(200, containerPage, clock.now(), {
+              "Content-Type": "text/html",
+            }),
+      ),
+      "fomc_calendar",
+    );
+
+    expect(
+      await harness.poller.pollScope("fomc_calendar", "worker-13-containers"),
+    ).toMatchObject({
+      kind: "completed",
+      counts: { accepted: 0, filtered: 13, quarantined: 0 },
+    });
+    expect(count(harness.database, "source_items")).toBe(0);
+    expect(count(harness.database, "fed_discovery_receipts")).toBe(0);
+    expect(count(harness.database, "fed_artifact_ledger")).toBe(0);
+    const run = harness.database.get<{ readonly response_counts: string }>(
+      "SELECT response_counts FROM connector_poll_runs",
+    );
+    const evidence = JSON.parse(run?.response_counts ?? "null") as {
+      readonly auditDecisions: readonly unknown[];
+    };
+    expect(evidence.auditDecisions).toHaveLength(13);
+    expect(run?.response_counts).not.toContain("Last Update");
+  });
+
+  it("persists safe path-family diagnostics for a missing-publication quarantine", async () => {
+    const clock = new MutableClock("2026-03-20T15:00:00.000Z");
+    const secret = "credential=must-not-persist";
+    const calendar = `<!doctype html><html lang="en"><body>
+      <h2>2026 FOMC Meetings</h2><section>
+        <strong>March</strong><span>17-18</span>
+        <a href="/monetarypolicy/fomcconference20260318.htm?${secret}">Press Conference</a>
+      </section></body></html>`;
+    const page = await readFile(
+      new URL(
+        "../fixtures/federal-reserve/pages/press-conference-container-family-b.html",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const harness = await setup(
+      clock,
+      new QueueTransport((request) =>
+        request.url.endsWith("fomccalendars.htm")
+          ? response(200, calendar, clock.now(), {
+              "Content-Type": "text/html",
+            })
+          : response(200, page, clock.now(), {
+              "Content-Type": "text/html",
+            }),
+      ),
+      "fomc_calendar",
+    );
+
+    expect(
+      await harness.poller.pollScope("fomc_calendar", "worker-path-diagnostic"),
+    ).toMatchObject({
+      kind: "completed",
+      counts: { accepted: 0, filtered: 0, quarantined: 1 },
+    });
+    const quarantine = harness.database.get<{
+      readonly safe_diagnostic_reference: string;
+    }>("SELECT safe_diagnostic_reference FROM quarantine_records");
+    const reference = quarantine?.safe_diagnostic_reference ?? "";
+    expect(reference).toMatch(/^feddiag:publication:v1:/u);
+    const diagnostic = decodeFedSafePublicationDiagnosticReference(reference);
+    expect(diagnostic).toMatchObject({
+      sourceId: "federal_reserve_board",
+      scopeKey: "fomc_calendar",
+      meetingKey: "2026-03-17_2026-03-18",
+      artifactType: "press_conference",
+      pagePathFamily: "unknown",
+      reason: "MISSING_PUBLICATION_EVIDENCE",
+    });
+    expect(JSON.stringify(diagnostic)).not.toContain(secret);
+    expect(JSON.stringify(diagnostic)).not.toContain("?");
   });
 
   it("persists an unsafe og:url warning as safe Fed metadata without quarantining", async () => {

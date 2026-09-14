@@ -180,6 +180,8 @@ describe("Federal Reserve historical poll-run evidence", () => {
   );
 
   it.each([
+    [1, true],
+    [13, true],
     [FED_POLL_RUN_EVIDENCE_MAX_DECISIONS - 1, true],
     [FED_POLL_RUN_EVIDENCE_MAX_DECISIONS, true],
     [FED_POLL_RUN_EVIDENCE_MAX_DECISIONS + 1, false],
@@ -359,7 +361,9 @@ function decision(index: number) {
     artifactLabel: "Press Conference" as const,
     artifactType: "press_conference" as const,
     safeOfficialPageReference:
-      "https://www.federalreserve.gov/monetarypolicy/fomcpressconf20260102.htm",
+      index % 2 === 0
+        ? "https://www.federalreserve.gov/monetarypolicy/fomcpressconf20260102.htm"
+        : "https://www.federalreserve.gov/monetarypolicy/fomcpresconf20260102.htm",
     safeDiscoveryReference: `sha256:${String(index).padStart(64, "0")}`,
     reason: "filtered_nonpublishable_container" as const,
   };

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import type { FedPressConferenceContainerPathFamily } from "./press-conference-container.js";
 import type {
   FedArtifactType,
   FedSafeUrlDiagnostic,
@@ -10,6 +11,19 @@ import type {
 
 export const FED_URL_DIAGNOSTIC_VERSION = "fed-url-diagnostic-v1" as const;
 export const FED_URL_DIAGNOSTIC_MAX_BYTES = 4_096;
+export const FED_PUBLICATION_DIAGNOSTIC_VERSION =
+  "fed-publication-diagnostic-v1" as const;
+
+export interface FedSafePublicationDiagnosticEnvelope {
+  readonly version: typeof FED_PUBLICATION_DIAGNOSTIC_VERSION;
+  readonly sourceId: string;
+  readonly scopeKey: FedScopeKey;
+  readonly meetingKey: string | null;
+  readonly artifactType: FedArtifactType;
+  readonly safeArtifactReference: string;
+  readonly pagePathFamily: FedPressConferenceContainerPathFamily | "unknown";
+  readonly reason: "MISSING_PUBLICATION_EVIDENCE";
+}
 
 export interface FedUrlDiagnosticContext {
   readonly sourceId: string;
@@ -75,6 +89,50 @@ export function decodeFedSafeUrlDiagnosticReference(
     throw new Error("FED_URL_DIAGNOSTIC_REFERENCE_INVALID");
   }
   return parsed as Readonly<Record<string, unknown>>;
+}
+
+export function encodeFedSafePublicationDiagnosticReference(
+  input: Omit<FedSafePublicationDiagnosticEnvelope, "version">,
+): string {
+  const envelope: FedSafePublicationDiagnosticEnvelope = {
+    version: FED_PUBLICATION_DIAGNOSTIC_VERSION,
+    sourceId: input.sourceId,
+    scopeKey: input.scopeKey,
+    meetingKey: input.meetingKey,
+    artifactType: input.artifactType,
+    safeArtifactReference: input.safeArtifactReference,
+    pagePathFamily: input.pagePathFamily,
+    reason: input.reason,
+  };
+  const serialized = JSON.stringify(envelope);
+  if (Buffer.byteLength(serialized, "utf8") > FED_URL_DIAGNOSTIC_MAX_BYTES) {
+    throw new Error("FED_PUBLICATION_DIAGNOSTIC_SIZE_LIMIT_EXCEEDED");
+  }
+  return `feddiag:publication:v1:${Buffer.from(serialized, "utf8").toString("base64url")}`;
+}
+
+export function decodeFedSafePublicationDiagnosticReference(
+  reference: string,
+): FedSafePublicationDiagnosticEnvelope {
+  const prefix = "feddiag:publication:v1:";
+  if (!reference.startsWith(prefix)) {
+    throw new Error("FED_PUBLICATION_DIAGNOSTIC_REFERENCE_INVALID");
+  }
+  const decoded = Buffer.from(
+    reference.slice(prefix.length),
+    "base64url",
+  ).toString("utf8");
+  const parsed = JSON.parse(decoded) as unknown;
+  if (
+    typeof parsed !== "object" ||
+    parsed === null ||
+    Array.isArray(parsed) ||
+    !("version" in parsed) ||
+    parsed.version !== FED_PUBLICATION_DIAGNOSTIC_VERSION
+  ) {
+    throw new Error("FED_PUBLICATION_DIAGNOSTIC_REFERENCE_INVALID");
+  }
+  return parsed as FedSafePublicationDiagnosticEnvelope;
 }
 
 function sanitizeOfficialUrl(value: string | null): string | null {
