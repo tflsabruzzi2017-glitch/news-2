@@ -3,7 +3,10 @@ import type {
   Clock,
   UtcTimestamp,
 } from "../../../contracts/src/index.js";
-import type { FedScopeKey } from "../../../connectors/government-official/federal-reserve/src/types.js";
+import type {
+  FedFilteredNonpublishableContainerDecision,
+  FedScopeKey,
+} from "../../../connectors/government-official/federal-reserve/src/types.js";
 
 import type { SqliteDatabase } from "./database.js";
 import { inTransaction } from "./transaction.js";
@@ -58,8 +61,35 @@ export interface FedCompleteScopePollInput {
   readonly lastModified: string | null;
   readonly cursorVersion: number;
   readonly cursorPayload: Readonly<Record<string, unknown>>;
+  readonly pollRunEvidence: FedPollRunEvidenceEnvelope;
   readonly connectorVersion: string;
 }
+
+export const FED_POLL_RUN_EVIDENCE_SCHEMA_VERSION =
+  "fed-poll-run-evidence-v1" as const;
+export const FED_POLL_RUN_EVIDENCE_MAX_DECISIONS = 64;
+export const FED_POLL_RUN_EVIDENCE_MAX_BYTES = 32_768;
+
+export interface FedPollRunOutcomeCounts {
+  readonly accepted: number;
+  readonly unchanged: number;
+  readonly versioned: number;
+  readonly filtered: number;
+  readonly quarantined: number;
+}
+
+export type FedFilteredNonpublishableContainerAuditDecision =
+  FedFilteredNonpublishableContainerDecision;
+
+export interface FedPollRunEvidenceEnvelope {
+  readonly schemaVersion: typeof FED_POLL_RUN_EVIDENCE_SCHEMA_VERSION;
+  readonly outcomeCounts: FedPollRunOutcomeCounts;
+  readonly auditDecisions: readonly FedFilteredNonpublishableContainerAuditDecision[];
+}
+
+export type StoredFedPollRunEvidence =
+  | Readonly<Record<string, never>>
+  | FedPollRunEvidenceEnvelope;
 
 export interface FedSchedulerRepository {
   configureScope(input: {
@@ -214,17 +244,20 @@ export class SqliteFedSchedulerStore implements FedSchedulerRepository {
 
   public recordSuccess(input: FedCompleteScopePollInput): void {
     inTransaction(this.database, () => {
+      const serializedPollRunEvidence = serializePollRunEvidence(
+        input.pollRunEvidence,
+      );
       this.database.run(
         `INSERT INTO connector_poll_runs
           (poll_run_id, source_id, delivery_endpoint_id, discovery_strategy,
            scope_key, status, started_at, completed_at, http_status, etag,
            last_modified, response_counts, connector_version)
-         VALUES (?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?, '{}', ?)
+         VALUES (?, ?, ?, ?, ?, 'completed', ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(poll_run_id) DO UPDATE SET
            status = 'completed', completed_at = excluded.completed_at,
            http_status = excluded.http_status, etag = excluded.etag,
            last_modified = excluded.last_modified,
-           response_counts = excluded.response_counts`,
+           response_counts = connector_poll_runs.response_counts`,
         [
           input.pollRunId,
           input.claim.sourceId,
@@ -236,6 +269,7 @@ export class SqliteFedSchedulerStore implements FedSchedulerRepository {
           input.httpStatus,
           input.etag,
           input.lastModified,
+          serializedPollRunEvidence,
           input.connectorVersion,
         ],
       );
@@ -282,6 +316,21 @@ export class SqliteFedSchedulerStore implements FedSchedulerRepository {
       );
       assertLease(result.changes);
     });
+  }
+
+  public readPollRunEvidence(
+    pollRunId: string,
+  ): StoredFedPollRunEvidence | null {
+    const row = this.database.get<{ readonly response_counts: string | null }>(
+      `SELECT response_counts FROM connector_poll_runs WHERE poll_run_id = ?`,
+      [pollRunId],
+    );
+    if (row?.response_counts === null || row?.response_counts === undefined) {
+      return null;
+    }
+    const parsed = JSON.parse(row.response_counts) as unknown;
+    if (isLegacyEmptyEvidence(parsed)) return {};
+    return parsePollRunEvidence(parsed);
   }
 
   public recordEndpointIncident(input: {
@@ -420,4 +469,121 @@ function assertLease(changes: bigint | number): void {
   if (Number(changes) !== 1) {
     throw new Error("Federal Reserve scheduler lease ownership lost");
   }
+}
+
+function serializePollRunEvidence(
+  evidence: FedPollRunEvidenceEnvelope,
+): string {
+  const validated = parsePollRunEvidence(evidence);
+  const serialized = JSON.stringify(validated);
+  if (Buffer.byteLength(serialized, "utf8") > FED_POLL_RUN_EVIDENCE_MAX_BYTES) {
+    throw new Error("FED_POLL_RUN_EVIDENCE_SIZE_LIMIT_EXCEEDED");
+  }
+  return serialized;
+}
+
+function parsePollRunEvidence(value: unknown): FedPollRunEvidenceEnvelope {
+  if (!isRecord(value)) {
+    throw new Error("FED_POLL_RUN_EVIDENCE_INVALID_ENVELOPE");
+  }
+  if (value.schemaVersion !== FED_POLL_RUN_EVIDENCE_SCHEMA_VERSION) {
+    throw new Error("FED_POLL_RUN_EVIDENCE_UNSUPPORTED_SCHEMA");
+  }
+  if (!isOutcomeCounts(value.outcomeCounts)) {
+    throw new Error("FED_POLL_RUN_EVIDENCE_INVALID_COUNTS");
+  }
+  if (!Array.isArray(value.auditDecisions)) {
+    throw new Error("FED_POLL_RUN_EVIDENCE_INVALID_DECISIONS");
+  }
+  if (value.auditDecisions.length > FED_POLL_RUN_EVIDENCE_MAX_DECISIONS) {
+    throw new Error("FED_POLL_RUN_AUDIT_DECISION_LIMIT_EXCEEDED");
+  }
+  if (!value.auditDecisions.every(isSafeContainerDecision)) {
+    throw new Error("FED_POLL_RUN_EVIDENCE_UNSAFE_DECISION");
+  }
+  return {
+    schemaVersion: FED_POLL_RUN_EVIDENCE_SCHEMA_VERSION,
+    outcomeCounts: {
+      accepted: value.outcomeCounts.accepted,
+      unchanged: value.outcomeCounts.unchanged,
+      versioned: value.outcomeCounts.versioned,
+      filtered: value.outcomeCounts.filtered,
+      quarantined: value.outcomeCounts.quarantined,
+    },
+    auditDecisions: value.auditDecisions.map((decision) => ({
+      kind: decision.kind,
+      ruleVersion: decision.ruleVersion,
+      scopeKey: decision.scopeKey,
+      meetingKey: decision.meetingKey,
+      artifactLabel: decision.artifactLabel,
+      artifactType: decision.artifactType,
+      safeOfficialPageReference: decision.safeOfficialPageReference,
+      safeDiscoveryReference: decision.safeDiscoveryReference,
+      reason: decision.reason,
+    })),
+  };
+}
+
+function isOutcomeCounts(value: unknown): value is FedPollRunOutcomeCounts {
+  if (!isRecord(value)) return false;
+  return [
+    "accepted",
+    "unchanged",
+    "versioned",
+    "filtered",
+    "quarantined",
+  ].every(
+    (key) =>
+      typeof value[key] === "number" &&
+      Number.isSafeInteger(value[key]) &&
+      value[key] >= 0,
+  );
+}
+
+function isSafeContainerDecision(
+  value: unknown,
+): value is FedFilteredNonpublishableContainerAuditDecision {
+  if (!isRecord(value)) return false;
+  return (
+    Object.keys(value).length === 9 &&
+    value.kind === "filtered_nonpublishable_container" &&
+    value.ruleVersion === "fed-press-conference-container-v1" &&
+    value.scopeKey === "fomc_calendar" &&
+    typeof value.meetingKey === "string" &&
+    /^\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}$/u.test(value.meetingKey) &&
+    value.artifactLabel === "Press Conference" &&
+    value.artifactType === "press_conference" &&
+    typeof value.safeOfficialPageReference === "string" &&
+    isSafeOfficialContainerReference(value.safeOfficialPageReference) &&
+    typeof value.safeDiscoveryReference === "string" &&
+    /^sha256:[0-9a-f]{64}$/u.test(value.safeDiscoveryReference) &&
+    value.reason === "filtered_nonpublishable_container"
+  );
+}
+
+function isSafeOfficialContainerReference(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      url.hostname === "www.federalreserve.gov" &&
+      url.username === "" &&
+      url.password === "" &&
+      url.search === "" &&
+      url.hash === "" &&
+      /^\/monetarypolicy\/fomcpressconf\d{8}\.html?$/u.test(url.pathname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isLegacyEmptyEvidence(
+  value: unknown,
+): value is Readonly<Record<string, never>> {
+  return isRecord(value) && Object.keys(value).length === 0;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

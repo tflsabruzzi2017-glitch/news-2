@@ -129,6 +129,30 @@ describe("Federal Reserve artifact-page metadata parser", () => {
     },
   );
 
+  it("does not borrow event, Statement, Implementation Note, Minutes, Projection, transcript, Last Update, or retrieval times for a Press Conference container", () => {
+    const result = parseFedArtifactPageMetadata(
+      fixture("press-conference-production.html"),
+      {
+        requestedUrl:
+          "https://www.federalreserve.gov/monetarypolicy/fomcpressconf20260128.htm",
+        finalUrl:
+          "https://www.federalreserve.gov/monetarypolicy/fomcpressconf20260128.htm",
+        retrievedAt: "2030-01-01T00:00:00.000Z",
+      },
+    );
+
+    expect(result).toMatchObject({
+      kind: "parsed",
+      publicationTimeEvidence: null,
+      updateTimeEvidence: {
+        timestamp: {
+          value: "2026-01-28",
+          origin: "fed_artifact_page_last_update",
+        },
+      },
+    });
+  });
+
   it.each([
     [
       "minutes-production.html",
@@ -251,18 +275,6 @@ describe("Federal Reserve artifact-page metadata parser", () => {
       "https://www.federalreserve.gov/monetarypolicy/statement.htm",
       "CONFLICTING_PAGE_URL_EVIDENCE",
     ],
-    [
-      "conflicting Open Graph self URL",
-      '<html><head><meta property="og:url" content="https://www.federalreserve.gov/monetarypolicy/other.htm"></head></html>',
-      "https://www.federalreserve.gov/monetarypolicy/statement.htm",
-      "CONFLICTING_PAGE_URL_EVIDENCE",
-    ],
-    [
-      "unsafe Open Graph self URL",
-      '<html><head><meta property="og:url" content="https://attacker.example/statement.htm"></head></html>',
-      "https://www.federalreserve.gov/monetarypolicy/statement.htm",
-      "UNSAFE_OPEN_GRAPH_URL",
-    ],
   ] as const)("rejects %s", (_label, html, finalUrl, reasonCode) => {
     expect(
       parseFedArtifactPageMetadata(html, {
@@ -274,19 +286,142 @@ describe("Federal Reserve artifact-page metadata parser", () => {
     ).toMatchObject({ kind: "malformed", reasonCodes: [reasonCode] });
   });
 
+  it.each([
+    [
+      "external host",
+      "https://attacker.example/statement.htm?secret=value#payload",
+      "external_host",
+      "external_https_host",
+    ],
+    ["malformed value", "http://[", "parse_failure", "unparseable"],
+    [
+      "path traversal",
+      "https://www.federalreserve.gov/monetarypolicy/%2e%2e/statement.htm",
+      "traversal",
+      "approved_host_unsafe_path",
+    ],
+    [
+      "valid but conflicting value",
+      "https://www.federalreserve.gov/monetarypolicy/other.htm",
+      "conflicting_evidence",
+      "approved_host",
+    ],
+  ] as const)(
+    "ignores unusable non-authoritative og:url (%s) and retains a safe warning",
+    (_label, openGraphUrl, validatorReason, hostClassification) => {
+      const officialUrl =
+        "https://www.federalreserve.gov/monetarypolicy/statement.htm";
+      const html = `<html><head><meta property="og:url" content="${openGraphUrl}"><title>Statement</title></head></html>`;
+      const result = parseFedArtifactPageMetadata(html, {
+        requestedUrl: officialUrl,
+        finalUrl: officialUrl,
+        retrievedAt: "2026-09-13T15:00:00.000Z",
+      });
+
+      expect(result.kind).toBe("parsed");
+      if (result.kind !== "parsed") return;
+      expect(result.canonicalUrl).toBe(officialUrl);
+      expect(result.urlWarnings).toHaveLength(1);
+      expect(result.urlWarnings[0]).toMatchObject({
+        evidenceType: "og_url",
+        validatorReason,
+        hostClassification,
+        validatedRequestedUrl: officialUrl,
+        validatedFinalUrl: officialUrl,
+      });
+      expect(result.urlWarnings[0]?.rejectedValueSha256).toMatch(
+        /^sha256:[0-9a-f]{64}$/u,
+      );
+      expect(JSON.stringify(result)).not.toContain(openGraphUrl);
+      expect(JSON.stringify(result)).not.toContain("secret=value");
+      expect(JSON.stringify(result)).not.toContain("#payload");
+    },
+  );
+
+  it("retains sufficient safe diagnostics for an authoritative canonical/final conflict", () => {
+    const finalUrl =
+      "https://www.federalreserve.gov/monetarypolicy/statement.htm";
+    const conflicting =
+      "https://www.federalreserve.gov/monetarypolicy/other.htm";
+    const result = parseFedArtifactPageMetadata(
+      `<html><head><link rel="canonical" href="${conflicting}"></head></html>`,
+      {
+        requestedUrl: finalUrl,
+        finalUrl,
+        retrievedAt: "2026-09-13T15:00:00.000Z",
+      },
+    );
+
+    expect(result.kind).toBe("malformed");
+    if (result.kind !== "malformed") return;
+    expect(result.reasonCodes).toEqual(["CONFLICTING_PAGE_URL_EVIDENCE"]);
+    expect(result.urlDiagnostics[0]).toMatchObject({
+      evidenceType: "canonical",
+      validatorReason: "conflicting_evidence",
+      validatedRequestedUrl: finalUrl,
+      validatedFinalUrl: finalUrl,
+    });
+    expect(result.urlDiagnostics[0]?.rejectedValueSha256).toMatch(/^sha256:/u);
+  });
+
+  it.each([
+    [
+      "requested_url",
+      "https://attacker.example/requested.htm?secret=requested#payload",
+      null,
+      "UNSAFE_REQUESTED_PAGE_URL",
+      "external_host",
+    ],
+    [
+      "final_response_url",
+      "https://www.federalreserve.gov/monetarypolicy/statement.htm",
+      "https://attacker.example/final.htm?secret=final#payload",
+      "UNSAFE_FINAL_PAGE_URL",
+      "external_host",
+    ],
+  ] as const)(
+    "retains safe %s diagnostics without raw URL leakage",
+    (evidenceType, requestedUrl, finalUrl, reasonCode, validatorReason) => {
+      const result = parseFedArtifactPageMetadata("<html></html>", {
+        requestedUrl,
+        finalUrl,
+        retrievedAt: "2026-09-13T15:00:00.000Z",
+      });
+      expect(result.kind).toBe("malformed");
+      if (result.kind !== "malformed") return;
+      expect(result.reasonCodes).toEqual([reasonCode]);
+      expect(result.urlDiagnostics[0]).toMatchObject({
+        evidenceType,
+        validatorReason,
+      });
+      expect(result.urlDiagnostics[0]?.rejectedValueSha256).toMatch(
+        /^sha256:/u,
+      );
+      expect(JSON.stringify(result)).not.toContain("secret=");
+      expect(JSON.stringify(result)).not.toContain("attacker.example");
+    },
+  );
+
   it("quarantines when no trustworthy official page URL evidence exists", () => {
-    expect(
-      parseFedArtifactPageMetadata(
-        "<html><head><title>Unknown</title></head></html>",
-        {
-          requestedUrl: null,
-          finalUrl: null,
-          retrievedAt: "2026-09-07T12:37:00.000Z",
-        },
-      ),
-    ).toMatchObject({
+    const result = parseFedArtifactPageMetadata(
+      "<html><head><title>Unknown</title></head></html>",
+      {
+        requestedUrl: null,
+        finalUrl: null,
+        retrievedAt: "2026-09-07T12:37:00.000Z",
+      },
+    );
+    expect(result).toMatchObject({
       kind: "malformed",
       reasonCodes: ["MISSING_TRUSTWORTHY_PAGE_URL"],
+      urlDiagnostics: [
+        {
+          evidenceType: "requested_url",
+          validatorReason: "missing_evidence",
+          hostClassification: "missing",
+          rejectedValueSha256: null,
+        },
+      ],
     });
   });
 

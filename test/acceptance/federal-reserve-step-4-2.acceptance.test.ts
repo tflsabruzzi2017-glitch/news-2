@@ -292,9 +292,31 @@ describe("Federal Reserve Board / FOMC Step 4.2 deterministic acceptance", () =>
         "SELECT first_seen_at FROM source_items",
       ),
     ).toEqual({ first_seen_at: lower.sourceItem.firstSeenAt });
+
+    const officialUrl =
+      "https://www.federalreserve.gov/monetarypolicy/statement.htm";
+    expect(
+      parseFedArtifactPageMetadata(
+        '<html><head><meta property="og:url" content="https://attacker.example/private?secret=value"></head></html>',
+        {
+          requestedUrl: officialUrl,
+          finalUrl: officialUrl,
+          retrievedAt: firstSeenAt,
+        },
+      ),
+    ).toMatchObject({
+      kind: "parsed",
+      canonicalUrl: officialUrl,
+      urlWarnings: [
+        {
+          evidenceType: "og_url",
+          validatorReason: "external_host",
+        },
+      ],
+    });
   });
 
-  it("FED-AC-07 — publication-only seven-day bootstrap", () => {
+  it("FED-AC-07 — publication-only seven-day bootstrap", async () => {
     const vectors = JSON.parse(
       fixture("time/bootstrap-vectors.json"),
     ) as readonly {
@@ -326,6 +348,66 @@ describe("Federal Reserve Board / FOMC Step 4.2 deterministic acceptance", () =>
         }).kind,
         vector.case,
       ).toBe(vector.expected);
+    }
+
+    const containerPage = fixture("pages/press-conference-production.html");
+    const transcriptPage = fixture(
+      "pages/press-conference-transcript-production.html",
+    );
+    const discovery = await new FedDiscoveryAdapter({
+      retrieve: (request) =>
+        Promise.resolve({
+          kind: "success" as const,
+          status: 200 as const,
+          body: new TextEncoder().encode(
+            request.url.includes("fomcpressconf")
+              ? containerPage
+              : transcriptPage,
+          ),
+          etag: null,
+          lastModified: null,
+          receivedAt: "2030-01-01T00:00:00.000Z",
+          finalUrl: request.url,
+        }),
+    }).discover({
+      sourceId,
+      deliveryEndpointId: "fed_board:fomc_calendar",
+      discoveryStrategy: "fomc_calendar",
+      scopeKey: "fomc_calendar",
+      endpoint: calendarUrl,
+      body: fixture("calendar/press-conference-semantics.html"),
+      observedAt: "2030-01-01T00:00:00.000Z",
+      retrievedAt: "2030-01-01T00:00:00.000Z",
+      asOf: "2030-01-01T00:00:00.000Z",
+      currentYear: 2026,
+      bootstrapLookbackDays: 7,
+      currentPublication: () => null,
+    });
+    expect(discovery.kind).toBe("enumerated");
+    if (discovery.kind !== "enumerated") return;
+    const container = discovery.outcomes.find(
+      ({ kind }) => kind === "filtered_nonpublishable_container",
+    );
+    expect(container?.kind).toBe("filtered_nonpublishable_container");
+    if (container?.kind === "filtered_nonpublishable_container") {
+      expect(container.decision.meetingKey).toBe("2026-09-08_2026-09-09");
+      expect(container.decision.reason).toBe(
+        "filtered_nonpublishable_container",
+      );
+    }
+    const transcript = discovery.outcomes.find(
+      (outcome) =>
+        outcome.kind === "resolved" &&
+        outcome.artifact.resolvedIdentity.artifactExternalKey.endsWith(
+          ":press_conference:transcript",
+        ),
+    );
+    expect(transcript?.kind).toBe("resolved");
+    if (transcript?.kind === "resolved") {
+      expect(transcript.artifact.resolvedIdentity.artifactExternalKey).toBe(
+        "fed:fomc:2026-09-08_2026-09-09:press_conference:transcript",
+      );
+      expect(transcript.eligibility.kind).toBe("outside_bootstrap");
     }
   });
 

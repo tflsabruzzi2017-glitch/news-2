@@ -44,6 +44,7 @@ describe("Federal Reserve internal discovery contracts", () => {
       "unchanged",
       "versioned",
       "filtered_other_announcement",
+      "filtered_nonpublishable_container",
       "quarantined",
     ]);
   });

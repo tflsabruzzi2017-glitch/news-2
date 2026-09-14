@@ -102,6 +102,38 @@ describe("Federal Reserve production-shaped FOMC calendar parser", () => {
     ]);
   });
 
+  it("classifies an explicitly labeled transcript as a distinct press-conference material", () => {
+    const artifacts = expectEnumerated(
+      parse("press-conference-semantics.html"),
+    ).artifacts;
+    const container = requireArtifact(
+      artifacts,
+      "press_conference",
+      "2026-09-08_2026-09-09",
+    );
+    const transcript = artifacts.find(
+      ({ meetingMetadata }) =>
+        meetingMetadata?.meetingKey === "2026-09-08_2026-09-09" &&
+        meetingMetadata.officialArtifactDiscriminator === "transcript",
+    );
+
+    expect(container.meetingMetadata?.officialArtifactDiscriminator).toBeNull();
+    expect(transcript).toMatchObject({
+      artifactType: "press_conference",
+      meetingMetadata: {
+        officialArtifactDiscriminator: "transcript",
+      },
+      publicationTimeEvidence: [
+        {
+          timestamp: {
+            value: "2026-09-10",
+            origin: "fed_fomc_calendar_released_date",
+          },
+        },
+      ],
+    });
+  });
+
   it("uses only an explicit calendar Released date at day precision", () => {
     const artifacts = expectEnumerated(parse("fomc-calendar.html")).artifacts;
     const minutes = requireArtifact(

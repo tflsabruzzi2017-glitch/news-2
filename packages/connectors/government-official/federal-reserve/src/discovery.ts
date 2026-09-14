@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import type {
   ProvenancedTimestamp,
   UtcTimestamp,
@@ -8,6 +10,7 @@ import { resolveFedArtifactIdentity } from "./identity.js";
 import { parseFedFomcCalendar } from "./parser-calendar.js";
 import { parseFedArtifactPageMetadata } from "./parser-page-metadata.js";
 import { parseFedRssSnapshot } from "./parser-rss.js";
+import { encodeFedSafeUrlDiagnosticReference } from "./safe-diagnostics.js";
 import {
   evaluateFedBootstrapEligibility,
   resolveFedPublicationEvidence,
@@ -17,6 +20,7 @@ import {
 } from "./time-evidence.js";
 import type {
   FedDiscoveredArtifact,
+  FedFilteredNonpublishableContainerDecision,
   FedMalformedDiscoveryEntry,
   FedResolvedArtifact,
   FedScopeKey,
@@ -62,11 +66,18 @@ export interface QuarantinedFedDiscoveryOutcome {
   readonly artifact: FedResolvedArtifact | null;
   readonly rawMetadataReferences: FedDiscoveredArtifact["rawMetadataReferences"];
   readonly observedAt: UtcTimestamp;
+  readonly safeDiagnosticReference: string | null;
+}
+
+export interface FilteredNonpublishableContainerOutcome {
+  readonly kind: "filtered_nonpublishable_container";
+  readonly decision: FedFilteredNonpublishableContainerDecision;
 }
 
 export type FedDiscoveryOutcome =
   | ResolvedFedDiscoveryOutcome
-  | QuarantinedFedDiscoveryOutcome;
+  | QuarantinedFedDiscoveryOutcome
+  | FilteredNonpublishableContainerOutcome;
 
 export type FedDiscoverySnapshot =
   | {
@@ -150,7 +161,22 @@ export class FedDiscoveryAdapter {
           if (metadata.kind === "parsed") {
             evidence = [...group, pageDiscovery(group[0], metadata)];
           } else {
-            outcomes.push(quarantine(group, metadata.reasonCodes));
+            outcomes.push(
+              quarantine(
+                group,
+                metadata.reasonCodes,
+                preliminary.kind === "resolved" ? preliminary.artifact : null,
+                metadata.urlDiagnostics.length === 0
+                  ? null
+                  : diagnosticReference(
+                      group[0],
+                      preliminary.kind === "resolved"
+                        ? preliminary.artifact
+                        : null,
+                      metadata.urlDiagnostics,
+                    ),
+              ),
+            );
             continue;
           }
         } else {
@@ -173,6 +199,14 @@ export class FedDiscoveryAdapter {
         continue;
       }
       const artifact = identity.artifact;
+      const containerDecision = classifyNonpublishableContainer(artifact);
+      if (containerDecision !== null) {
+        outcomes.push({
+          kind: "filtered_nonpublishable_container",
+          decision: containerDecision,
+        });
+        continue;
+      }
       const publication = resolveFedPublicationEvidence({
         artifactExternalKey: artifact.resolvedIdentity.artifactExternalKey,
         evidence: artifact.publicationTimeEvidence,
@@ -186,6 +220,7 @@ export class FedDiscoveryAdapter {
           artifact,
           rawMetadataReferences: artifact.rawMetadataReferences,
           observedAt: artifact.observedAt,
+          safeDiagnosticReference: null,
         });
         continue;
       }
@@ -197,6 +232,7 @@ export class FedDiscoveryAdapter {
           artifact,
           rawMetadataReferences: artifact.rawMetadataReferences,
           observedAt: artifact.observedAt,
+          safeDiagnosticReference: null,
         });
         continue;
       }
@@ -372,23 +408,115 @@ function pageDiscovery(
     originalLanguageEvidence: metadata.languageEvidence,
     headlineEvidence: metadata.headlineEvidence,
     authorEvidence: metadata.authorEvidence,
-    rawMetadataReferences: [metadata.rawMetadataReference],
+    rawMetadataReferences: [
+      metadata.rawMetadataReference,
+      ...metadata.urlWarnings.map((warning) => ({
+        kind: "artifact_page_metadata" as const,
+        reference: diagnosticReference(base, null, [warning]),
+        responseFingerprint: metadata.rawMetadataReference.responseFingerprint,
+      })),
+    ],
   };
 }
 
 function quarantine(
   artifacts: readonly FedDiscoveredArtifact[],
   reasonCodes: readonly string[],
+  artifact: FedResolvedArtifact | null = null,
+  safeDiagnosticReference: string | null = null,
 ): QuarantinedFedDiscoveryOutcome {
   return {
     kind: "quarantine",
     reasonCodes,
-    artifact: null,
+    artifact,
     rawMetadataReferences: artifacts.flatMap(
       ({ rawMetadataReferences }) => rawMetadataReferences,
     ),
     observedAt:
       artifacts.map(({ observedAt }) => observedAt).sort()[0] ??
       "1970-01-01T00:00:00.000Z",
+    safeDiagnosticReference,
   };
+}
+
+function classifyNonpublishableContainer(
+  artifact: FedResolvedArtifact,
+): FedFilteredNonpublishableContainerDecision | null {
+  const calendarEvidence = artifact.discoveryEvidence.find(
+    (evidence) =>
+      evidence.kind === "fomc_calendar" &&
+      evidence.artifactLabel === "Press Conference",
+  );
+  const meeting = artifact.meetingMetadata;
+  if (
+    calendarEvidence?.kind !== "fomc_calendar" ||
+    artifact.scopeKey !== "fomc_calendar" ||
+    artifact.artifactType !== "press_conference" ||
+    meeting?.officialArtifactDiscriminator !== null ||
+    artifact.publicationTimeEvidence.length !== 0
+  ) {
+    return null;
+  }
+  const safePage = safeContainerPage(calendarEvidence.artifactUrl);
+  if (safePage === null) return null;
+  return {
+    kind: "filtered_nonpublishable_container",
+    ruleVersion: "fed-press-conference-container-v1",
+    scopeKey: "fomc_calendar",
+    meetingKey: meeting.meetingKey,
+    artifactLabel: "Press Conference",
+    artifactType: "press_conference",
+    safeOfficialPageReference: safePage,
+    safeDiscoveryReference: sha256(
+      JSON.stringify(artifact.rawMetadataReferences),
+    ),
+    reason: "filtered_nonpublishable_container",
+  };
+}
+
+function diagnosticReference(
+  base: FedDiscoveredArtifact | undefined,
+  resolved: FedResolvedArtifact | null,
+  diagnostics: Parameters<
+    typeof encodeFedSafeUrlDiagnosticReference
+  >[0]["diagnostics"],
+): string {
+  if (base === undefined) {
+    throw new Error("Fed URL diagnostics require discovery context");
+  }
+  return encodeFedSafeUrlDiagnosticReference({
+    sourceId: base.sourceId,
+    scopeKey: base.scopeKey,
+    meetingKey:
+      resolved?.meetingMetadata?.meetingKey ??
+      base.meetingMetadata?.meetingKey ??
+      null,
+    artifactType: resolved?.artifactType ?? base.artifactType,
+    safeArtifactReference: sha256(JSON.stringify(base.rawMetadataReferences)),
+    diagnostics,
+  });
+}
+
+function safeContainerPage(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol !== "https:" ||
+      url.hostname !== "www.federalreserve.gov" ||
+      url.username !== "" ||
+      url.password !== "" ||
+      !/^\/monetarypolicy\/fomcpressconf\d{8}\.html?$/u.test(url.pathname)
+    ) {
+      return null;
+    }
+    url.search = "";
+    url.hash = "";
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+function sha256(value: string): string {
+  return `sha256:${createHash("sha256").update(value).digest("hex")}`;
 }

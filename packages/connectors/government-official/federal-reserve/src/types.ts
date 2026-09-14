@@ -29,6 +29,7 @@ export const FED_PROCESSING_OUTCOMES = [
   "unchanged",
   "versioned",
   "filtered_other_announcement",
+  "filtered_nonpublishable_container",
   "quarantined",
 ] as const;
 
@@ -155,6 +156,51 @@ export interface FedRawMetadataReference {
   readonly responseFingerprint: string | null;
 }
 
+export type FedUrlEvidenceType =
+  | "canonical"
+  | "og_url"
+  | "final_response_url"
+  | "requested_url";
+
+export type FedUrlValidatorReason =
+  | "invalid_scheme"
+  | "external_host"
+  | "unapproved_path"
+  | "traversal"
+  | "credentials"
+  | "fragment"
+  | "parse_failure"
+  | "conflicting_evidence"
+  | "missing_evidence";
+
+export interface FedSafeUrlDiagnostic {
+  readonly evidenceType: FedUrlEvidenceType;
+  readonly validatorReason: FedUrlValidatorReason;
+  readonly rejectedValueSha256: string | null;
+  readonly hostClassification:
+    | "approved_host"
+    | "approved_host_unsafe_path"
+    | "external_https_host"
+    | "non_https"
+    | "unparseable"
+    | "missing";
+  readonly hostSha256: string | null;
+  readonly validatedRequestedUrl: string | null;
+  readonly validatedFinalUrl: string | null;
+}
+
+export interface FedFilteredNonpublishableContainerDecision {
+  readonly kind: "filtered_nonpublishable_container";
+  readonly ruleVersion: "fed-press-conference-container-v1";
+  readonly scopeKey: "fomc_calendar";
+  readonly meetingKey: string;
+  readonly artifactLabel: "Press Conference";
+  readonly artifactType: "press_conference";
+  readonly safeOfficialPageReference: string;
+  readonly safeDiscoveryReference: string;
+  readonly reason: "filtered_nonpublishable_container";
+}
+
 export interface FedDiscoveredArtifact
   extends Pick<
     DiscoveredSourceItem,
@@ -229,6 +275,7 @@ export interface FedArtifactPageMetadata {
   readonly headlineEvidence: EvidenceValue<string>;
   readonly authorEvidence: EvidenceValue<string>;
   readonly ignoredExternalRepresentationCount: number;
+  readonly urlWarnings: readonly FedSafeUrlDiagnostic[];
   readonly rawMetadataReference: FedRawMetadataReference;
 }
 
@@ -238,6 +285,7 @@ export type FedArtifactPageMetadataResult =
       readonly kind: "malformed";
       readonly reasonCodes: readonly string[];
       readonly safePageFingerprint: string;
+      readonly urlDiagnostics: readonly FedSafeUrlDiagnostic[];
     };
 
 export interface FedResolvedArtifact

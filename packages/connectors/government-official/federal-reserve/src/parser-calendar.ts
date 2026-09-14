@@ -50,6 +50,7 @@ interface MeetingHeader {
 interface ArtifactBuilder {
   readonly artifactType: FedArtifactType;
   readonly label: string;
+  readonly officialArtifactDiscriminator: string | null;
   readonly representations: FedArtifactRepresentation[];
   readonly reasonCodes: string[];
   releasedDate: string | null;
@@ -82,20 +83,36 @@ const monthNumbers = new Map<string, number>([
   ["dec", 12],
 ]);
 
-const artifactLabels = new Map<string, FedArtifactType>([
-  ["statement", "statement"],
-  ["fomc statement", "statement"],
-  ["implementation note", "implementation_note"],
-  ["press conference", "press_conference"],
-  ["projection materials", "summary_of_economic_projections"],
-  ["projections materials", "summary_of_economic_projections"],
-  ["summary of economic projections", "summary_of_economic_projections"],
-  ["minutes", "minutes"],
+const artifactLabels = new Map<
+  string,
+  {
+    readonly artifactType: FedArtifactType;
+    readonly officialArtifactDiscriminator: string | null;
+  }
+>([
+  ["statement", artifactLabel("statement")],
+  ["fomc statement", artifactLabel("statement")],
+  ["implementation note", artifactLabel("implementation_note")],
+  ["press conference", artifactLabel("press_conference")],
+  [
+    "press conference transcript",
+    artifactLabel("press_conference", "transcript"),
+  ],
+  ["projection materials", artifactLabel("summary_of_economic_projections")],
+  ["projections materials", artifactLabel("summary_of_economic_projections")],
+  [
+    "summary of economic projections",
+    artifactLabel("summary_of_economic_projections"),
+  ],
+  ["minutes", artifactLabel("minutes")],
   [
     "statement on longer-run goals and monetary policy strategy",
-    "monetary_policy_strategy",
+    artifactLabel("monetary_policy_strategy"),
   ],
-  ["monetary policy strategy statement", "monetary_policy_strategy"],
+  [
+    "monetary policy strategy statement",
+    artifactLabel("monetary_policy_strategy"),
+  ],
 ]);
 
 export function parseFedFomcCalendar(
@@ -282,6 +299,7 @@ function parseMeetingArtifacts(
       current = {
         artifactType: label.artifactType,
         label: label.label,
+        officialArtifactDiscriminator: label.officialArtifactDiscriminator,
         representations: [],
         reasonCodes: [],
         releasedDate: null,
@@ -384,7 +402,13 @@ function buildArtifact(options: {
     responseFingerprint,
     index,
   } = options;
-  const candidate = `${meeting.meetingKey}:${builder.artifactType}`;
+  const candidate = [
+    meeting.meetingKey,
+    builder.artifactType,
+    builder.officialArtifactDiscriminator,
+  ]
+    .filter((value): value is string => value !== null)
+    .join(":");
   return {
     sourceId: input.sourceId,
     deliveryEndpointId: input.deliveryEndpointId,
@@ -419,7 +443,7 @@ function buildArtifact(options: {
       endDate: meeting.endDate,
       meetingType: meeting.meetingType,
       artifactType: builder.artifactType,
-      officialArtifactDiscriminator: null,
+      officialArtifactDiscriminator: builder.officialArtifactDiscriminator,
       origin: "fed_fomc_calendar_artifact_structure",
     },
     publicationTimeEvidence:
@@ -555,14 +579,23 @@ function textTokens(html: string): readonly SemanticTextToken[] {
     .map((text) => ({ kind: "text" as const, text }));
 }
 
-function parseArtifactLabel(
-  value: string,
-): { readonly artifactType: FedArtifactType; readonly label: string } | null {
+function parseArtifactLabel(value: string): {
+  readonly artifactType: FedArtifactType;
+  readonly label: string;
+  readonly officialArtifactDiscriminator: string | null;
+} | null {
   const label = normalizeText(
     value.replace(/\s*(?:\(|\[)\s*(?:HTML|PDF)\s*(?:\)|\])\s*$/iu, ""),
   ).replace(/\s*:\s*$/u, "");
-  const artifactType = artifactLabels.get(label.toLowerCase());
-  return artifactType === undefined ? null : { artifactType, label };
+  const classification = artifactLabels.get(label.toLowerCase());
+  return classification === undefined ? null : { ...classification, label };
+}
+
+function artifactLabel(
+  artifactType: FedArtifactType,
+  officialArtifactDiscriminator: string | null = null,
+) {
+  return { artifactType, officialArtifactDiscriminator } as const;
 }
 
 function parseRepresentationFormat(value: string): "html" | "pdf" | null {

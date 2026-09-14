@@ -12,7 +12,10 @@ import {
   openSqliteDatabase,
   type SqliteDatabase,
 } from "../../packages/infrastructure/src/sqlite/database.js";
-import { SqliteFedSchedulerStore } from "../../packages/infrastructure/src/sqlite/fed-scheduler-store.js";
+import {
+  FED_POLL_RUN_EVIDENCE_SCHEMA_VERSION,
+  SqliteFedSchedulerStore,
+} from "../../packages/infrastructure/src/sqlite/fed-scheduler-store.js";
 import { migrateDatabase } from "../../packages/infrastructure/src/sqlite/migrate.js";
 import {
   SqliteSourceRateLimiter,
@@ -85,6 +88,7 @@ describe("Federal Reserve scope scheduling and access state", () => {
       lastModified: "Tue, 25 Aug 2026 01:00:00 GMT",
       cursorVersion: 1,
       cursorPayload: { response: "money" },
+      pollRunEvidence: emptyPollRunEvidence(),
       connectorVersion: "0.1.0",
     });
     const calendar = claim(store, "fomc_calendar", "worker-c");
@@ -251,6 +255,7 @@ describe("Federal Reserve scope scheduling and access state", () => {
       lastModified: "Tue, 25 Aug 2026 00:59:00 GMT",
       cursorVersion: 1,
       cursorPayload: { notModified: true },
+      pollRunEvidence: emptyPollRunEvidence(),
       connectorVersion: "0.1.0",
     });
 
@@ -391,4 +396,18 @@ function artifactWriteCounts(
       )?.count ?? -1,
     ]),
   );
+}
+
+function emptyPollRunEvidence() {
+  return {
+    schemaVersion: FED_POLL_RUN_EVIDENCE_SCHEMA_VERSION,
+    outcomeCounts: {
+      accepted: 0,
+      unchanged: 0,
+      versioned: 0,
+      filtered: 0,
+      quarantined: 0,
+    },
+    auditDecisions: [],
+  } as const;
 }

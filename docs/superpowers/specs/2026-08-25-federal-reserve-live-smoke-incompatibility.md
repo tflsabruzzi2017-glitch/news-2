@@ -2,7 +2,7 @@
 
 **Date:** 2026-08-25
 
-**Status:** Two distinct production-shape incompatibilities recorded and corrected deterministically; no further live retry authorized
+**Status:** Live failure #3 accepted; narrow Press Conference publication-semantics, Open Graph trust/diagnostic, and historical audit-evidence corrections passed deterministic offline verification. No further live retry is authorized.
 
 **Connector commit:** `b96e9bc08a0f015e1d1727a1d69f7a80447fecfb`
 
@@ -288,3 +288,35 @@ Final database verification returned no rows from `PRAGMA foreign_key_check` and
 Work stopped without modifying runtime code, parser behavior, URL validation, identity, publication-time policy, persistence, migrations, rate limiting, source configuration, or any other connector behavior. No second poll, alternate scope, SEC request, unrelated page request, or database repair was attempted.
 
 The final live-smoke result at this commit is **FAIL**. Federal Reserve Step 4.2 cannot receive final operational approval from this run. A separately approved incompatibility investigation is required before any further live Federal Reserve request or corrective implementation. BLS, BEA, Census, and other connectors remain out of scope.
+
+## Approved offline resolution for live failure #3
+
+The owner approved a narrow, offline-only compatibility correction. It resolves two independent findings and does not authorize another live request.
+
+### Finding A — Press Conference container semantics
+
+The 12 `MISSING_PUBLICATION_EVIDENCE` outcomes were systematic safeguards, not 12 variants of the Open Graph defect. Production showed that exact calendar-labeled `Press Conference` links can be meeting/event landing pages rather than independently released news artifacts. The parser remains correct to reject meeting date, event time, child Statement/Implementation Note/Minutes/Projection release times, transcript/video time, Last Update, HTTP Last-Modified, and retrieval time as substitutes for the container's `published_at`.
+
+The approved clarification classifies an exact `Press Conference` label on a validated official `fomcpressconfYYYYMMDD.htm[l]` page, with no independent artifact-level release evidence and no discriminator, as `filtered_nonpublishable_container`. This is an intentional durable processing decision and creates no canonical or artifact identity records. It happens before bootstrap because a container is not an artifact; seven-day eligibility still uses publication evidence only.
+
+A separately published official press-conference material remains distinct. Exact official structure such as `Press Conference Transcript` supplies discriminator `transcript`; approved publication evidence is still mandatory. The resulting artifact identity differs from the container discovery reference. The container never mutates into, is promoted into, or shares a SourceItem with the child material.
+
+### Finding B — Open Graph trust and safe diagnostics
+
+The single unsafe Open Graph outcome exposed excessive authority and insufficient retained diagnosis. `og:url` is now non-authoritative corroboration. When the validated requested and final official Fed URLs are safe and mutually consistent, malformed, external, traversal-bearing, or conflicting `og:url` values are excluded from identity and create an auditable warning rather than invalidating the artifact.
+
+Warnings and URL-related quarantines retain only a bounded `fed-url-diagnostic-v1` reference: source/scope, safely known meeting/artifact context, deterministic safe reference, exact evidence-type and validator-reason enums, rejected-value SHA-256, bounded host classification/hash, and sanitized official requested/final URLs. Unsafe raw URLs, external URL strings, credentials, queries, fragments, and page payloads are not retained.
+
+This reduced authority applies only to Open Graph metadata. Unsafe requested/final/canonical URL evidence, missing trustworthy official URL evidence, and conflicts between trustworthy canonical and final-response evidence remain hard failures.
+
+### Historical decision persistence prerequisite
+
+The review confirmed that `connector_checkpoints.cursor_payload` is mutable latest state and cannot serve as an append-only audit boundary. Without a schema migration, the existing `connector_poll_runs.response_counts` field now stores a deliberately bounded `fed-poll-run-evidence-v1` summary with `outcomeCounts` and only approved `auditDecisions`.
+
+Each `filtered_nonpublishable_container` decision retains only rule version, scope, safely resolved meeting key, exact artifact label/type, sanitized official container reference, deterministic safe discovery digest, and reason. A poll permits at most 64 audit decisions and 32,768 UTF-8 serialized bytes. Either violation fails closed without truncation or checkpoint advancement.
+
+Poll-run evidence, checkpoint cursor, endpoint health, and lease completion remain in the existing completion transaction. They all commit or all roll back. Later checkpoints cannot rewrite prior poll-run evidence; process restart preserves it; legacy `{}` rows remain readable and are not backfilled.
+
+### Frozen boundaries
+
+The correction does not change the canonical SourceItem contract, schema or migrations, artifact external-key algorithm, meeting-key algorithm, canonical identity resolver, RSS/calendar convergence, publication precedence, seven-day bootstrap semantics, transport, retry/rate limit, scheduler selection/cadence, live transport, or SEC behavior. No Federal Reserve or SEC live request is permitted during this deterministic gate.

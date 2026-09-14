@@ -15,6 +15,11 @@ import type {
   FilteredFedOtherArtifact,
   QuarantinedFedArtifact,
 } from "../../../../infrastructure/src/sqlite/fed-ingestion-store.js";
+import {
+  FED_POLL_RUN_EVIDENCE_SCHEMA_VERSION,
+  type FedFilteredNonpublishableContainerAuditDecision,
+  type FedPollRunEvidenceEnvelope,
+} from "../../../../infrastructure/src/sqlite/fed-scheduler-store.js";
 import type { FedHttpResult, FedRetrieveRequest } from "./client.js";
 import type {
   DiscoverFedSnapshotInput,
@@ -60,6 +65,7 @@ export interface FedPollerScheduler {
       readonly lastModified: string | null;
       readonly cursorVersion: number;
       readonly cursorPayload: Readonly<Record<string, unknown>>;
+      readonly pollRunEvidence: FedPollRunEvidenceEnvelope;
       readonly connectorVersion: string;
     },
   ): void;
@@ -163,10 +169,18 @@ export class FederalReservePoller {
       validators: this.options.scheduler.validators(scopeKey),
     });
     if (response.kind === "not_modified") {
-      this.complete(claim, scope, pollRunId, startedAt, response, {
-        notModified: true,
-        durableOutcomeCount: 0,
-      });
+      this.complete(
+        claim,
+        scope,
+        pollRunId,
+        startedAt,
+        response,
+        {
+          notModified: true,
+          durableOutcomeCount: 0,
+        },
+        pollRunEvidence(mutableCounts(), []),
+      );
       return { kind: "completed_not_modified" };
     }
     if (response.kind === "endpoint_incident") {
@@ -233,6 +247,8 @@ export class FederalReservePoller {
     }
 
     const counts = mutableCounts();
+    const auditDecisions: FedFilteredNonpublishableContainerAuditDecision[] =
+      [];
     let durableOutcomeCount = 0;
     let outsideBootstrapCount = 0;
     for (const malformed of discovery.malformedEntries) {
@@ -250,7 +266,10 @@ export class FederalReservePoller {
       this.options.afterDurableOutcome?.(durableOutcomeCount);
     }
     for (const outcome of discovery.outcomes) {
-      if (outcome.kind === "quarantine") {
+      if (outcome.kind === "filtered_nonpublishable_container") {
+        auditDecisions.push(outcome.decision);
+        counts.filtered += 1;
+      } else if (outcome.kind === "quarantine") {
         this.persistQuarantine(scopeKey, outcome, response.receivedAt);
         counts.quarantined += 1;
       } else if (outcome.eligibility.kind === "outside_bootstrap") {
@@ -262,13 +281,21 @@ export class FederalReservePoller {
       durableOutcomeCount += 1;
       this.options.afterDurableOutcome?.(durableOutcomeCount);
     }
-    this.complete(claim, scope, pollRunId, startedAt, response, {
-      responseFingerprint: discovery.responseFingerprint,
-      durableOutcomeCount,
-      outOfBoundsCount: discovery.outOfBoundsCount,
-      outsideBootstrapCount,
-      counts,
-    });
+    this.complete(
+      claim,
+      scope,
+      pollRunId,
+      startedAt,
+      response,
+      {
+        responseFingerprint: discovery.responseFingerprint,
+        durableOutcomeCount,
+        outOfBoundsCount: discovery.outOfBoundsCount,
+        outsideBootstrapCount,
+        counts,
+      },
+      pollRunEvidence(counts, auditDecisions),
+    );
     return { kind: "completed", counts };
   }
 
@@ -346,7 +373,8 @@ export class FederalReservePoller {
         itemQuarantineWithoutIdentity(
           this.options,
           scopeKey,
-          fingerprint(outcome.rawMetadataReferences),
+          outcome.safeDiagnosticReference ??
+            fingerprint(outcome.rawMetadataReferences),
           outcome.reasonCodes,
           at,
         ),
@@ -358,6 +386,7 @@ export class FederalReservePoller {
       outcome.artifact,
       outcome.reasonCodes,
       at,
+      outcome.safeDiagnosticReference,
     );
   }
 
@@ -366,6 +395,7 @@ export class FederalReservePoller {
     artifact: FedResolvedArtifact,
     reasonCodes: readonly string[],
     at: UtcTimestamp,
+    safeDiagnosticReference: string | null = null,
   ): void {
     const candidate = receiptCandidate(this.options, artifact);
     this.options.ingestion.persistArtifactQuarantine({
@@ -374,7 +404,7 @@ export class FederalReservePoller {
         this.options,
         scopeKey,
         artifact.resolvedIdentity.artifactExternalKey,
-        fingerprint(artifact.rawMetadataReferences),
+        safeDiagnosticReference ?? fingerprint(artifact.rawMetadataReferences),
         reasonCodes,
         artifact.observedAt,
         at,
@@ -397,6 +427,7 @@ export class FederalReservePoller {
       { readonly kind: "success" | "not_modified" }
     >,
     cursorPayload: Readonly<Record<string, unknown>>,
+    pollRunEvidenceEnvelope: FedPollRunEvidenceEnvelope,
   ): void {
     this.options.scheduler.complete(claim, {
       pollRunId,
@@ -410,6 +441,7 @@ export class FederalReservePoller {
       lastModified: response.lastModified,
       cursorVersion: 1,
       cursorPayload,
+      pollRunEvidence: pollRunEvidenceEnvelope,
       connectorVersion: this.options.config.connectorVersion,
     });
   }
@@ -444,6 +476,17 @@ function mutableCounts(): {
     versioned: 0,
     filtered: 0,
     quarantined: 0,
+  };
+}
+
+function pollRunEvidence(
+  counts: FedPollCounts,
+  auditDecisions: readonly FedFilteredNonpublishableContainerAuditDecision[],
+): FedPollRunEvidenceEnvelope {
+  return {
+    schemaVersion: FED_POLL_RUN_EVIDENCE_SCHEMA_VERSION,
+    outcomeCounts: { ...counts },
+    auditDecisions,
   };
 }
 

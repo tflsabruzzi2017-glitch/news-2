@@ -5,8 +5,12 @@ import type {
   FedArtifactPageMetadataResult,
   FedArtifactRepresentation,
   FedPublicationTimeEvidence,
+  FedSafeUrlDiagnostic,
   FedUpdateTimeEvidence,
+  FedUrlEvidenceType,
+  FedUrlValidatorReason,
 } from "./types.js";
+import { createFedSafeUrlDiagnostic } from "./safe-diagnostics.js";
 
 export interface ParseFedArtifactPageInput {
   readonly requestedUrl: string | null;
@@ -25,9 +29,10 @@ export function parseFedArtifactPageMetadata(
       kind: "malformed",
       reasonCodes: [pageUrl.reasonCode],
       safePageFingerprint,
+      urlDiagnostics: pageUrl.urlDiagnostics,
     };
   }
-  const { canonicalUrl, origin: canonicalUrlOrigin } = pageUrl;
+  const { canonicalUrl, origin: canonicalUrlOrigin, urlWarnings } = pageUrl;
 
   const publication = extractPublicationEvidence(html, canonicalUrl);
   const update = extractUpdateEvidence(html, canonicalUrl);
@@ -36,6 +41,7 @@ export function parseFedArtifactPageMetadata(
       kind: "malformed",
       reasonCodes: ["INVALID_PAGE_RELEASE_DATETIME"],
       safePageFingerprint,
+      urlDiagnostics: [],
     };
   }
   if (update.kind === "invalid") {
@@ -43,6 +49,7 @@ export function parseFedArtifactPageMetadata(
       kind: "malformed",
       reasonCodes: ["INVALID_PAGE_UPDATE_DATETIME"],
       safePageFingerprint,
+      urlDiagnostics: [],
     };
   }
 
@@ -116,6 +123,7 @@ export function parseFedArtifactPageMetadata(
             origin: "fed_artifact_page_author",
           },
     ignoredExternalRepresentationCount,
+    urlWarnings,
     rawMetadataReference: {
       kind: "artifact_page_metadata",
       reference: `raw:fed:page-metadata:${safePageFingerprint}`,
@@ -287,8 +295,13 @@ type PageUrlResult =
       readonly kind: "resolved";
       readonly canonicalUrl: string;
       readonly origin: PageUrlOrigin;
+      readonly urlWarnings: readonly FedSafeUrlDiagnostic[];
     }
-  | { readonly kind: "malformed"; readonly reasonCode: string };
+  | {
+      readonly kind: "malformed";
+      readonly reasonCode: string;
+      readonly urlDiagnostics: readonly FedSafeUrlDiagnostic[];
+    };
 
 function resolvePageUrlEvidence(
   html: string,
@@ -296,48 +309,87 @@ function resolvePageUrlEvidence(
 ): PageUrlResult {
   const requested = validateOptionalAbsoluteUrl(input.requestedUrl);
   if (requested.kind === "invalid") {
-    return { kind: "malformed", reasonCode: "UNSAFE_REQUESTED_PAGE_URL" };
+    return malformedPageUrl(
+      "UNSAFE_REQUESTED_PAGE_URL",
+      "requested_url",
+      requested,
+      null,
+      null,
+    );
   }
   const final = validateOptionalAbsoluteUrl(input.finalUrl);
   if (final.kind === "invalid") {
-    return { kind: "malformed", reasonCode: "UNSAFE_FINAL_PAGE_URL" };
+    return malformedPageUrl(
+      "UNSAFE_FINAL_PAGE_URL",
+      "final_response_url",
+      final,
+      requested.value,
+      null,
+    );
   }
   const base = final.value ?? requested.value;
   const canonicalValue = findLink(html, "canonical")?.href ?? null;
   const canonical = validateOptionalDocumentUrl(canonicalValue, base);
   if (canonical.kind === "invalid") {
-    return { kind: "malformed", reasonCode: "UNSAFE_CANONICAL_URL" };
+    return malformedPageUrl(
+      "UNSAFE_CANONICAL_URL",
+      "canonical",
+      canonical,
+      requested.value,
+      final.value,
+    );
   }
   const openGraphValue = findMetaProperty(html, "og:url");
   const openGraph = validateOptionalDocumentUrl(openGraphValue, base);
+  const urlWarnings: FedSafeUrlDiagnostic[] = [];
   if (openGraph.kind === "invalid") {
-    return { kind: "malformed", reasonCode: "UNSAFE_OPEN_GRAPH_URL" };
+    urlWarnings.push(
+      createFedSafeUrlDiagnostic({
+        evidenceType: "og_url",
+        validatorReason: openGraph.reason,
+        rejectedValue: openGraph.rawValue,
+        validatedRequestedUrl: requested.value,
+        validatedFinalUrl: final.value,
+      }),
+    );
   }
 
   const transportEvidence = final.value ?? requested.value;
-  const explicitEvidence = [canonical.value, openGraph.value].filter(
-    (value): value is string => value !== null,
-  );
-  if (new Set(explicitEvidence).size > 1) {
-    return {
-      kind: "malformed",
-      reasonCode: "CONFLICTING_PAGE_URL_EVIDENCE",
-    };
-  }
+  const openGraphResolved = openGraph.kind === "valid" ? openGraph.value : null;
   if (
     transportEvidence !== null &&
-    explicitEvidence.some((value) => value !== transportEvidence)
+    canonical.value !== null &&
+    canonical.value !== transportEvidence
   ) {
-    return {
-      kind: "malformed",
-      reasonCode: "CONFLICTING_PAGE_URL_EVIDENCE",
-    };
+    return malformedConflict(
+      "canonical",
+      canonical.value,
+      requested.value,
+      final.value,
+    );
+  }
+  const selected = canonical.value ?? transportEvidence;
+  if (
+    openGraphResolved !== null &&
+    selected !== null &&
+    openGraphResolved !== selected
+  ) {
+    urlWarnings.push(
+      createFedSafeUrlDiagnostic({
+        evidenceType: "og_url",
+        validatorReason: "conflicting_evidence",
+        rejectedValue: openGraphValue,
+        validatedRequestedUrl: requested.value,
+        validatedFinalUrl: final.value,
+      }),
+    );
   }
   if (canonical.value !== null) {
     return {
       kind: "resolved",
       canonicalUrl: canonical.value,
       origin: "fed_page_canonical_link",
+      urlWarnings,
     };
   }
   if (final.value !== null) {
@@ -345,6 +397,7 @@ function resolvePageUrlEvidence(
       kind: "resolved",
       canonicalUrl: final.value,
       origin: "fed_page_final_response_url",
+      urlWarnings,
     };
   }
   if (requested.value !== null) {
@@ -352,23 +405,37 @@ function resolvePageUrlEvidence(
       kind: "resolved",
       canonicalUrl: requested.value,
       origin: "fed_page_requested_url",
+      urlWarnings,
     };
   }
-  return { kind: "malformed", reasonCode: "MISSING_TRUSTWORTHY_PAGE_URL" };
+  return {
+    kind: "malformed",
+    reasonCode: "MISSING_TRUSTWORTHY_PAGE_URL",
+    urlDiagnostics: [
+      createFedSafeUrlDiagnostic({
+        evidenceType: "requested_url",
+        validatorReason: "missing_evidence",
+        rejectedValue: null,
+        validatedRequestedUrl: null,
+        validatedFinalUrl: null,
+      }),
+    ],
+  };
 }
 
 type OptionalUrlValidation =
   | { readonly kind: "valid"; readonly value: string | null }
-  | { readonly kind: "invalid" };
+  | {
+      readonly kind: "invalid";
+      readonly reason: FedUrlValidatorReason;
+      readonly rawValue: string;
+    };
 
 function validateOptionalAbsoluteUrl(
   value: string | null,
 ): OptionalUrlValidation {
   if (value === null) return { kind: "valid", value: null };
-  const resolved = resolveApprovedFedUrl(value, null);
-  return resolved === null
-    ? { kind: "invalid" }
-    : { kind: "valid", value: resolved };
+  return validateFedUrl(value, null);
 }
 
 function validateOptionalDocumentUrl(
@@ -376,10 +443,81 @@ function validateOptionalDocumentUrl(
   baseUrl: string | null,
 ): OptionalUrlValidation {
   if (value === null) return { kind: "valid", value: null };
-  const resolved = resolveApprovedFedUrl(value, baseUrl);
-  return resolved === null
-    ? { kind: "invalid" }
-    : { kind: "valid", value: resolved };
+  return validateFedUrl(value, baseUrl);
+}
+
+function malformedPageUrl(
+  reasonCode: string,
+  evidenceType: FedUrlEvidenceType,
+  invalid: Extract<OptionalUrlValidation, { readonly kind: "invalid" }>,
+  validatedRequestedUrl: string | null,
+  validatedFinalUrl: string | null,
+): PageUrlResult {
+  return {
+    kind: "malformed",
+    reasonCode,
+    urlDiagnostics: [
+      createFedSafeUrlDiagnostic({
+        evidenceType,
+        validatorReason: invalid.reason,
+        rejectedValue: invalid.rawValue,
+        validatedRequestedUrl,
+        validatedFinalUrl,
+      }),
+    ],
+  };
+}
+
+function malformedConflict(
+  evidenceType: FedUrlEvidenceType,
+  rejectedValue: string,
+  validatedRequestedUrl: string | null,
+  validatedFinalUrl: string | null,
+): PageUrlResult {
+  return {
+    kind: "malformed",
+    reasonCode: "CONFLICTING_PAGE_URL_EVIDENCE",
+    urlDiagnostics: [
+      createFedSafeUrlDiagnostic({
+        evidenceType,
+        validatorReason: "conflicting_evidence",
+        rejectedValue,
+        validatedRequestedUrl,
+        validatedFinalUrl,
+      }),
+    ],
+  };
+}
+
+function validateFedUrl(
+  value: string,
+  baseUrl: string | null,
+): OptionalUrlValidation {
+  if (hasUnsafeRawPath(value)) {
+    return { kind: "invalid", reason: "traversal", rawValue: value };
+  }
+  let url: URL;
+  try {
+    url = baseUrl === null ? new URL(value) : new URL(value, baseUrl);
+  } catch {
+    return { kind: "invalid", reason: "parse_failure", rawValue: value };
+  }
+  if (url.protocol !== "https:") {
+    return { kind: "invalid", reason: "invalid_scheme", rawValue: value };
+  }
+  if (url.username !== "" || url.password !== "") {
+    return { kind: "invalid", reason: "credentials", rawValue: value };
+  }
+  if (url.hostname !== "www.federalreserve.gov") {
+    return { kind: "invalid", reason: "external_host", rawValue: value };
+  }
+  if (url.hash !== "") {
+    return { kind: "invalid", reason: "fragment", rawValue: value };
+  }
+  if (!approvedArtifactPath(url.pathname)) {
+    return { kind: "invalid", reason: "unapproved_path", rawValue: value };
+  }
+  return { kind: "valid", value: url.href };
 }
 
 function findLink(html: string, relationship: string): LinkMetadata | null {

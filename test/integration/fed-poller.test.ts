@@ -15,6 +15,7 @@ import { FederalReserveClient } from "../../packages/connectors/government-offic
 import { parseFedConnectorConfig } from "../../packages/connectors/government-official/federal-reserve/src/config.js";
 import { FedDiscoveryAdapter } from "../../packages/connectors/government-official/federal-reserve/src/discovery.js";
 import { FederalReservePoller } from "../../packages/connectors/government-official/federal-reserve/src/poller.js";
+import { decodeFedSafeUrlDiagnosticReference } from "../../packages/connectors/government-official/federal-reserve/src/safe-diagnostics.js";
 import { FedScopeSchedulingService } from "../../packages/connectors/government-official/federal-reserve/src/scheduler.js";
 import type {
   FedDiscoveredArtifact,
@@ -250,12 +251,222 @@ describe("Federal Reserve durable mixed-snapshot polling", () => {
     });
     expect(count(harness.database, "fed_discovery_receipts")).toBe(1);
   });
+
+  it("durably filters a Press Conference container without artifact identity and persists a distinct transcript", async () => {
+    const clock = new MutableClock("2026-09-13T15:00:00.000Z");
+    const calendar = await readFile(
+      new URL(
+        "../fixtures/federal-reserve/calendar/press-conference-semantics.html",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const containerPage = await readFile(
+      new URL(
+        "../fixtures/federal-reserve/pages/press-conference-production.html",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const transcriptPage = await readFile(
+      new URL(
+        "../fixtures/federal-reserve/pages/press-conference-transcript-production.html",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const harness = await setup(
+      clock,
+      new QueueTransport((request) => {
+        if (request.url.endsWith("fomccalendars.htm")) {
+          return response(200, calendar, clock.now(), {
+            "Content-Type": "text/html",
+          });
+        }
+        if (request.url.includes("fomcpressconf")) {
+          return response(200, containerPage, clock.now(), {
+            "Content-Type": "text/html",
+          });
+        }
+        return response(200, transcriptPage, clock.now(), {
+          "Content-Type": "text/html",
+        });
+      }),
+      "fomc_calendar",
+    );
+
+    expect(
+      await harness.poller.pollScope("fomc_calendar", "worker-container"),
+    ).toMatchObject({
+      kind: "completed",
+      counts: { accepted: 1, filtered: 1, quarantined: 0 },
+    });
+    expect(count(harness.database, "source_items")).toBe(1);
+    expect(count(harness.database, "source_item_versions")).toBe(1);
+    expect(count(harness.database, "source_item_observations")).toBe(1);
+    expect(count(harness.database, "fed_discovery_receipts")).toBe(1);
+    expect(count(harness.database, "fed_artifact_ledger")).toBe(1);
+    expect(count(harness.database, "fed_artifact_metadata")).toBe(1);
+    expect(
+      harness.database.get<{ readonly canonical_external_id: string }>(
+        "SELECT canonical_external_id FROM source_items",
+      ),
+    ).toEqual({
+      canonical_external_id:
+        "fed:fomc:2026-09-08_2026-09-09:press_conference:transcript",
+    });
+
+    const run = harness.database.get<{ readonly response_counts: string }>(
+      "SELECT response_counts FROM connector_poll_runs",
+    );
+    expect(JSON.parse(run?.response_counts ?? "null")).toMatchObject({
+      schemaVersion: "fed-poll-run-evidence-v1",
+      outcomeCounts: { accepted: 1, filtered: 1, quarantined: 0 },
+      auditDecisions: [
+        {
+          kind: "filtered_nonpublishable_container",
+          meetingKey: "2026-09-08_2026-09-09",
+          artifactLabel: "Press Conference",
+          artifactType: "press_conference",
+          reason: "filtered_nonpublishable_container",
+        },
+      ],
+    });
+    expect(run?.response_counts).not.toContain("Last Update");
+    expect(run?.response_counts).not.toContain("Released January");
+  });
+
+  it("persists an unsafe og:url warning as safe Fed metadata without quarantining", async () => {
+    const clock = new MutableClock("2026-09-13T15:00:00.000Z");
+    const calendar = oneStatementCalendar();
+    const unsafe =
+      "https://attacker.example/statement.htm?credential=secret#payload";
+    const harness = await setup(
+      clock,
+      new QueueTransport((request) =>
+        request.url.endsWith("fomccalendars.htm")
+          ? response(200, calendar, clock.now(), {
+              "Content-Type": "text/html",
+            })
+          : response(
+              200,
+              `<html lang="en"><head><title>Statement</title><meta name="fed:release-datetime" content="2026-09-09T14:00:00-04:00"><meta property="og:url" content="${unsafe}"></head></html>`,
+              clock.now(),
+              { "Content-Type": "text/html" },
+            ),
+      ),
+      "fomc_calendar",
+    );
+
+    expect(
+      await harness.poller.pollScope("fomc_calendar", "worker-og-warning"),
+    ).toMatchObject({
+      kind: "completed",
+      counts: { accepted: 1, quarantined: 0 },
+    });
+    const row = harness.database.get<{
+      readonly raw_metadata_references: string;
+    }>("SELECT raw_metadata_references FROM fed_artifact_metadata");
+    const references = JSON.parse(row?.raw_metadata_references ?? "[]") as {
+      readonly reference: string;
+    }[];
+    const encoded = references.find(({ reference }) =>
+      reference.startsWith("feddiag:url:v1:"),
+    )?.reference;
+    expect(encoded).toBeDefined();
+    expect(JSON.stringify(references)).not.toContain(unsafe);
+    expect(JSON.stringify(references)).not.toContain("credential=secret");
+    const diagnostic = decodeFedSafeUrlDiagnosticReference(encoded ?? "");
+    const diagnostics: unknown = diagnostic.diagnostics;
+    expect(Array.isArray(diagnostics)).toBe(true);
+    if (!Array.isArray(diagnostics)) return;
+    const firstDiagnostic: unknown = diagnostics[0];
+    expect(typeof firstDiagnostic).toBe("object");
+    if (typeof firstDiagnostic !== "object" || firstDiagnostic === null) return;
+    const rejectedValueSha256 = (
+      firstDiagnostic as Readonly<Record<string, unknown>>
+    ).rejectedValueSha256;
+    expect(diagnostic).toMatchObject({
+      sourceId: "federal_reserve_board",
+      scopeKey: "fomc_calendar",
+      meetingKey: "2026-09-08_2026-09-09",
+      artifactType: "statement",
+      diagnostics: [
+        {
+          evidenceType: "og_url",
+          validatorReason: "external_host",
+          rejectedValueSha256,
+        },
+      ],
+    });
+    expect(rejectedValueSha256).toMatch(/^sha256:/u);
+  });
+
+  it("persists safe resolved diagnostics for an authoritative canonical/final conflict", async () => {
+    const clock = new MutableClock("2026-09-13T15:00:00.000Z");
+    const harness = await setup(
+      clock,
+      new QueueTransport((request) =>
+        request.url.endsWith("fomccalendars.htm")
+          ? response(200, oneStatementCalendar(), clock.now(), {
+              "Content-Type": "text/html",
+            })
+          : response(
+              200,
+              '<html><head><link rel="canonical" href="https://www.federalreserve.gov/monetarypolicy/conflicting.htm"></head></html>',
+              clock.now(),
+              { "Content-Type": "text/html" },
+            ),
+      ),
+      "fomc_calendar",
+    );
+
+    expect(
+      await harness.poller.pollScope("fomc_calendar", "worker-url-conflict"),
+    ).toMatchObject({
+      kind: "completed",
+      counts: { accepted: 0, quarantined: 1 },
+    });
+    expect(count(harness.database, "source_items")).toBe(0);
+    expect(count(harness.database, "fed_discovery_receipts")).toBe(1);
+    expect(count(harness.database, "fed_artifact_ledger")).toBe(1);
+    const quarantine = harness.database.get<{
+      readonly attempted_identity: string;
+      readonly safe_diagnostic_reference: string;
+    }>(
+      "SELECT attempted_identity, safe_diagnostic_reference FROM quarantine_records",
+    );
+    expect(JSON.parse(quarantine?.attempted_identity ?? "null")).toMatchObject({
+      canonicalExternalId: "fed:fomc:2026-09-08_2026-09-09:statement",
+    });
+    const diagnostic = decodeFedSafeUrlDiagnosticReference(
+      quarantine?.safe_diagnostic_reference ?? "",
+    );
+    expect(diagnostic).toMatchObject({
+      scopeKey: "fomc_calendar",
+      meetingKey: "2026-09-08_2026-09-09",
+      artifactType: "statement",
+      diagnostics: [
+        {
+          evidenceType: "canonical",
+          validatorReason: "conflicting_evidence",
+          validatedRequestedUrl:
+            "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260909a.htm",
+          validatedFinalUrl:
+            "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260909a.htm",
+        },
+      ],
+    });
+    expect(quarantine?.safe_diagnostic_reference).not.toContain(
+      "conflicting.htm",
+    );
+  });
 });
 
 async function setup(
   clock: MutableClock,
   transport: QueueTransport,
-  scopeKey: "press_other" | "press_monetary",
+  scopeKey: "press_other" | "press_monetary" | "fomc_calendar",
   peerDiscoveries?: (scopeKey: FedScopeKey) => readonly FedDiscoveredArtifact[],
 ) {
   const directory = await mkdtemp(join(tmpdir(), "fed-poller-"));
@@ -399,6 +610,13 @@ function singleRss(): string {
 
 function page(url: string, release: string): string {
   return `<!doctype html><html lang="en"><head><title>Official artifact</title><meta name="fed:release-datetime" content="${release}"/><link rel="canonical" href="${url}"/></head><body>Ignored</body></html>`;
+}
+
+function oneStatementCalendar(): string {
+  return `<!doctype html><html lang="en"><body><h2>2026 FOMC Meetings</h2>
+    <section><strong>September</strong><span>8-9</span>
+    <a href="/newsevents/pressreleases/monetary20260909a.htm">Statement</a>
+    </section></body></html>`;
 }
 
 function count(database: SqliteDatabase, table: string): number {

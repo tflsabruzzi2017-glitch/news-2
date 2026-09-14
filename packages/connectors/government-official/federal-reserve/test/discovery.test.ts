@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
 import { describe, expect, it } from "vitest";
@@ -58,6 +59,7 @@ describe("Federal Reserve discovery adapter", () => {
       result.outcomes.every(
         (outcome) =>
           outcome.kind === "quarantine" ||
+          outcome.kind === "filtered_nonpublishable_container" ||
           outcome.artifact.resolvedIdentity.artifactExternalKey.startsWith(
             "fed:",
           ),
@@ -166,6 +168,209 @@ describe("Federal Reserve discovery adapter", () => {
     expect(minutes.publication.publishedAt.value).toContain("2026-08-20");
   });
 
+  it("filters a bare Press Conference event container before artifact bootstrap while keeping an explicit transcript distinct", async () => {
+    const retriever = new FakePageRetriever((url) => {
+      if (url.includes("fomcpressconf")) {
+        return pageFixtureSuccess(
+          url,
+          "pages/press-conference-production.html",
+        );
+      }
+      if (url.includes("monetary20260910a")) {
+        return pageFixtureSuccess(
+          url,
+          "pages/press-conference-transcript-production.html",
+        );
+      }
+      return pageSuccess(url);
+    });
+    const result = await adapter(retriever).discover({
+      ...request(
+        "fomc_calendar",
+        await text("calendar/press-conference-semantics.html"),
+      ),
+      asOf: "2026-09-13T15:00:00.000Z",
+      observedAt: "2026-09-13T15:00:00.000Z",
+      retrievedAt: "2026-09-13T15:00:00.000Z",
+    });
+
+    expect(result.kind).toBe("enumerated");
+    if (result.kind !== "enumerated") return;
+    const container = result.outcomes.find(
+      ({ kind }) => kind === "filtered_nonpublishable_container",
+    );
+    expect(container).toEqual({
+      kind: "filtered_nonpublishable_container",
+      decision: {
+        kind: "filtered_nonpublishable_container",
+        ruleVersion: "fed-press-conference-container-v1",
+        scopeKey: "fomc_calendar",
+        meetingKey: "2026-09-08_2026-09-09",
+        artifactLabel: "Press Conference",
+        artifactType: "press_conference",
+        safeOfficialPageReference:
+          "https://www.federalreserve.gov/monetarypolicy/fomcpressconf20260909.htm",
+        safeDiscoveryReference:
+          container?.kind === "filtered_nonpublishable_container"
+            ? container.decision.safeDiscoveryReference
+            : null,
+        reason: "filtered_nonpublishable_container",
+      },
+    });
+    if (container?.kind === "filtered_nonpublishable_container") {
+      expect(container.decision.safeDiscoveryReference).toMatch(
+        /^sha256:[0-9a-f]{64}$/u,
+      );
+    }
+    expect(container).not.toHaveProperty("artifact");
+    expect(container).not.toHaveProperty("eligibility");
+
+    const transcript = result.outcomes.find(
+      (outcome) =>
+        outcome.kind === "resolved" &&
+        outcome.artifact.meetingMetadata?.officialArtifactDiscriminator ===
+          "transcript",
+    );
+    expect(transcript?.kind).toBe("resolved");
+    if (transcript?.kind !== "resolved") return;
+    expect(transcript.artifact.resolvedIdentity.artifactExternalKey).toBe(
+      "fed:fomc:2026-09-08_2026-09-09:press_conference:transcript",
+    );
+    expect(transcript.publication.publishedAt).toMatchObject({
+      value: "2026-09-10T18:00:00.000Z",
+      origin: "fed_artifact_page_release_datetime",
+    });
+    expect(transcript.eligibility.kind).toBe("eligible");
+    expect(JSON.stringify(transcript)).not.toContain("fomcpressconf20260909");
+  });
+
+  it("does not use meeting, event, child release, Last Update, HTTP, or retrieval time for a container", async () => {
+    const containerUrl =
+      "https://www.federalreserve.gov/monetarypolicy/fomcpressconf20260909.htm";
+    const retriever = new FakePageRetriever((url) =>
+      url === containerUrl
+        ? pageFixtureSuccess(url, "pages/press-conference-production.html")
+        : pageSuccess(url),
+    );
+    const result = await adapter(retriever).discover({
+      ...request(
+        "fomc_calendar",
+        await text("calendar/press-conference-semantics.html"),
+      ),
+      asOf: "2030-01-01T00:00:00.000Z",
+      observedAt: "2030-01-01T00:00:00.000Z",
+      retrievedAt: "2030-01-01T00:00:00.000Z",
+    });
+    expect(result.kind).toBe("enumerated");
+    if (result.kind !== "enumerated") return;
+    const container = result.outcomes.find(
+      ({ kind }) => kind === "filtered_nonpublishable_container",
+    );
+    expect(container?.kind).toBe("filtered_nonpublishable_container");
+    expect(JSON.stringify(container)).not.toMatch(
+      /publishedAt|publicationTime|eligibility|lastUpdate|retrievedAt/iu,
+    );
+  });
+
+  it("requires publication evidence for a genuine transcript before bootstrap evaluation", async () => {
+    const calendar = `<!doctype html><html lang="en"><body>
+      <h2>2026 FOMC Meetings</h2><div><strong>September</strong><span>8-9</span>
+      <a href="/newsevents/pressreleases/monetary20260910a.htm">Press Conference Transcript</a>
+      </div></body></html>`;
+    const retriever = new FakePageRetriever((url) => {
+      const base = pageSuccess(url);
+      if (base.kind !== "success") throw new Error("Expected success fixture");
+      return {
+        ...base,
+        body: new TextEncoder().encode(
+          `<html lang="en"><head><title>Press Conference Transcript</title><meta property="og:url" content="${url}"></head><body><div id="lastUpdate">Last Update: September 10, 2026</div></body></html>`,
+        ),
+      };
+    });
+    const result = await adapter(retriever).discover({
+      ...request("fomc_calendar", calendar),
+      asOf: "2026-09-13T15:00:00.000Z",
+    });
+
+    expect(result.kind).toBe("enumerated");
+    if (result.kind !== "enumerated") return;
+    expect(result.outcomes).toHaveLength(1);
+    const [outcome] = result.outcomes;
+    expect(outcome?.kind).toBe("quarantine");
+    if (outcome?.kind !== "quarantine") return;
+    expect(outcome.reasonCodes).toEqual(["MISSING_PUBLICATION_EVIDENCE"]);
+    expect(outcome.artifact?.resolvedIdentity.artifactExternalKey).toBe(
+      "fed:fomc:2026-09-08_2026-09-09:press_conference:transcript",
+    );
+  });
+
+  it("retains unsafe og:url as a safe warning without quarantining otherwise valid page provenance", async () => {
+    const unsafe =
+      "https://attacker.example/statement.htm?credential=secret#payload";
+    const retriever = new FakePageRetriever((url) => ({
+      ...pageSuccess(url),
+      body: new TextEncoder().encode(
+        `<html lang="en"><head><title>Statement</title><meta name="fed:release-datetime" content="2026-07-29T14:00:00-04:00"><meta property="og:url" content="${unsafe}"></head></html>`,
+      ),
+    }));
+    const result = await adapter(retriever).discover(
+      request("fomc_calendar", await text("calendar/fomc-calendar.html")),
+    );
+    expect(result.kind).toBe("enumerated");
+    if (result.kind !== "enumerated") return;
+    const statement = result.outcomes.find(
+      (outcome) =>
+        outcome.kind === "resolved" &&
+        outcome.artifact.artifactType === "statement",
+    );
+    expect(statement?.kind).toBe("resolved");
+    if (statement?.kind !== "resolved") return;
+    const warning = statement.artifact.rawMetadataReferences.find(
+      ({ reference }) => reference.startsWith("feddiag:url:v1:"),
+    );
+    expect(warning?.reference).toBeDefined();
+    expect(JSON.stringify(statement)).not.toContain(unsafe);
+    expect(JSON.stringify(statement)).not.toContain("credential=secret");
+    expect(JSON.stringify(statement)).not.toContain("#payload");
+  });
+
+  it("preserves resolved context and safe diagnostics for authoritative URL conflicts", async () => {
+    const retriever = new FakePageRetriever((url) => ({
+      ...pageSuccess(url),
+      body: new TextEncoder().encode(
+        '<html><head><link rel="canonical" href="https://www.federalreserve.gov/monetarypolicy/conflicting.htm"></head></html>',
+      ),
+    }));
+    const result = await adapter(retriever).discover(
+      request(
+        "fomc_calendar",
+        await text("calendar/press-conference-semantics.html"),
+      ),
+    );
+    expect(result.kind).toBe("enumerated");
+    if (result.kind !== "enumerated") return;
+    const quarantined = result.outcomes.find(
+      ({ kind }) => kind === "quarantine",
+    );
+    expect(quarantined).toMatchObject({
+      kind: "quarantine",
+      artifact: {
+        meetingMetadata: {
+          meetingKey: "2026-09-08_2026-09-09",
+          artifactType: "press_conference",
+        },
+      },
+      safeDiagnosticReference:
+        quarantined?.kind === "quarantine"
+          ? quarantined.safeDiagnosticReference
+          : null,
+    });
+    if (quarantined?.kind === "quarantine") {
+      expect(quarantined.safeDiagnosticReference).toMatch(/^feddiag:url:v1:/u);
+    }
+    expect(JSON.stringify(quarantined)).not.toContain("conflicting.htm");
+  });
+
   it("reports malformed snapshot structure without attempting reconciliation", async () => {
     const retriever = new FakePageRetriever(pageSuccess);
     const result = await adapter(retriever).discover(
@@ -203,6 +408,23 @@ function request(scopeKey: FedScopeKey, body: string) {
 
 async function text(path: string): Promise<string> {
   return readFile(new URL(path, fixtureRoot), "utf8");
+}
+
+function pageFixtureSuccess(url: string, path: string): FedHttpResult {
+  const base = pageSuccess(url);
+  if (base.kind !== "success") throw new Error("Expected page success fixture");
+  return {
+    ...base,
+    body: new TextEncoder().encode(requireFixture(path)),
+  };
+}
+
+function requireFixture(path: string): string {
+  return requireFile(new URL(path, fixtureRoot));
+}
+
+function requireFile(url: URL): string {
+  return readFileSync(url, "utf8");
 }
 
 function pageSuccess(url: string): FedHttpResult {
