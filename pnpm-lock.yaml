@@ -48,6 +48,8 @@ importers:
         specifier: 4.1.13
         version: 4.1.13
 
+  packages/connectors/government-official/bls: {}
+
   packages/connectors/government-official/sec-edgar:
     dependencies:
       zod:

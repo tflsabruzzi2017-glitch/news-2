@@ -989,14 +989,18 @@ describe("SEC EDGAR Step 4.1 deterministic acceptance", () => {
     expect(
       connectorRoots.every(
         (path) =>
-          path.includes("sec-edgar") || path.includes("federal-reserve"),
+          path.includes("sec-edgar") ||
+          path.includes("federal-reserve") ||
+          path.includes("/bls"),
       ),
     ).toBe(true);
     const secRuntime = globSync(
       "packages/connectors/government-official/sec-edgar/src/**/*.ts",
     );
     for (const path of secRuntime) {
-      expect(readFileSync(path, "utf8"), path).not.toMatch(/federal-reserve/u);
+      expect(readFileSync(path, "utf8"), path).not.toMatch(
+        /federal-reserve|government-official\/bls/u,
+      );
     }
     const packageJson = await readFile(
       new URL("../../package.json", import.meta.url),

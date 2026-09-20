@@ -1,0 +1,30 @@
+{
+  "schema_version": "bls-external-fixture-intake-verification-v1",
+  "verified_at_utc": "2026-09-20T15:15:00.000Z",
+  "package_sha256": "24704b569db1b44bf82af1afb0e5464e241d159a0d7e2f03de8704321ddf6ed7",
+  "base_commit": "f9bf2847a919ec2975ecdfefa375e62ce94445a5",
+  "evidence_classification": "authentic_official_bls_content_supplied_externally",
+  "connector_observed_transport": false,
+  "verification": {
+    "manifest_hashes_and_sizes": "pass_25_of_25",
+    "official_source_urls": "pass_https_www_bls_gov_only",
+    "atom_well_formed": "pass_7_of_7",
+    "atom_namespace": "http://www.w3.org/2005/Atom",
+    "ics_structure": "pass_vcalendar_2_us_eastern_313_events",
+    "derived_view_source_extractions": "pass_4_of_4_byte_exact"
+  },
+  "derived_transformation_verification": {
+    "algorithm": "Decode wrapper bytes as UTF-8 with replacement, parse HTML entities, select td.line-content nodes, normalize whitespace-only HTML text nodes to one space, join node text with LF.",
+    "preserves_original_wrappers": true,
+    "derived_files_are_byte_identical_to_manifest": true
+  },
+  "unresolved_transport_properties": [
+    "successful HTTP access from connector runtime",
+    "HTTP status and production Content-Type",
+    "redirect behavior",
+    "ETag",
+    "Last-Modified",
+    "conditional 304 behavior"
+  ],
+  "network_access_during_intake": false
+}

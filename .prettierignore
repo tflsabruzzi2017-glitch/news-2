@@ -1,0 +1,5 @@
+# Authentic external evidence must remain byte-for-byte identical to its manifest.
+test/fixtures/bls/original/**
+test/fixtures/bls/derived/**
+test/fixtures/bls/README.md
+test/fixtures/bls/manifest.json

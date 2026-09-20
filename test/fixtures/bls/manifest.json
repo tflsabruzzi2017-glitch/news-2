@@ -1,0 +1,568 @@
+{
+  "schema_version": "bls-external-fixture-intake-v1",
+  "created_at_utc": "2026-09-20T15:03:03.786689+00:00",
+  "purpose": "BLS Stage A offline production-shape evidence intake",
+  "base_commit": "f9bf2847a919ec2975ecdfefa375e62ce94445a5",
+  "source_access_context": {
+    "connector_capture_from_codex_environment": "blocked_by_akamai_403",
+    "external_fixture_path": "manual ordinary-browser downloads supplied by user",
+    "no_claim_of_connector_transport_observation": true
+  },
+  "fixtures": [
+    {
+      "canonical_path": "original/rss/cpi.rss",
+      "uploaded_name": "cpi.rss",
+      "source_url": "https://www.bls.gov/feed/cpi.rss",
+      "sha256": "753b88f0f5400418fe71949af0e98473a8c695dc828c135b5cf1d9d07a19a436",
+      "size_bytes": 8394,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "atom_feed",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "xml_well_formed": true,
+        "root_local_name": "feed",
+        "namespace": "http://www.w3.org/2005/Atom",
+        "feed_id": "bls.gov:feed:cpi",
+        "title": "Consumer Price Index",
+        "entry_count": 12
+      }
+    },
+    {
+      "canonical_path": "original/rss/eci.rss",
+      "uploaded_name": "eci.rss",
+      "source_url": "https://www.bls.gov/feed/eci.rss",
+      "sha256": "4a4edb0718d930ccdd00c48a7ea9b44b2e59ddfb9ffd231f84cf4859b5691c66",
+      "size_bytes": 8302,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "atom_feed",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "xml_well_formed": true,
+        "root_local_name": "feed",
+        "namespace": "http://www.w3.org/2005/Atom",
+        "feed_id": "bls.gov:feed:eci",
+        "title": "Employment Cost Index",
+        "entry_count": 12
+      }
+    },
+    {
+      "canonical_path": "original/rss/empsit.rss",
+      "uploaded_name": "empsit.rss .rss",
+      "source_url": "https://www.bls.gov/feed/empsit.rss",
+      "sha256": "cfe730c2e47ca8ffa152b97de8ded485465ac31826aee28e6cdd8ea7c60fdbd8",
+      "size_bytes": 8541,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "atom_feed",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "xml_well_formed": true,
+        "root_local_name": "feed",
+        "namespace": "http://www.w3.org/2005/Atom",
+        "feed_id": "bls.gov:feed:empsit",
+        "title": "Employment Situation",
+        "entry_count": 12
+      }
+    },
+    {
+      "canonical_path": "original/rss/jolts.rss",
+      "uploaded_name": "jolts.rss",
+      "source_url": "https://www.bls.gov/feed/jolts.rss",
+      "sha256": "a64b16fb1a7bae60d99280410b22de65ef431f55ee20116a6bb5854e2c60153f",
+      "size_bytes": 6871,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "atom_feed",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "xml_well_formed": true,
+        "root_local_name": "feed",
+        "namespace": "http://www.w3.org/2005/Atom",
+        "feed_id": "bls.gov:feed:jolts",
+        "title": "Job Openings and Labor Turnover Survey",
+        "entry_count": 12
+      }
+    },
+    {
+      "canonical_path": "original/rss/ppi.rss",
+      "uploaded_name": "ppi.rss",
+      "source_url": "https://www.bls.gov/feed/ppi.rss",
+      "sha256": "285a29f7bb37ef140fb349a4d0de5cecc125bbcdad681bfb4a1203d10c0bddd9",
+      "size_bytes": 8638,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "atom_feed",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "xml_well_formed": true,
+        "root_local_name": "feed",
+        "namespace": "http://www.w3.org/2005/Atom",
+        "feed_id": "bls.gov:feed:ppi",
+        "title": "Producer Price Index",
+        "entry_count": 12
+      }
+    },
+    {
+      "canonical_path": "original/rss/prod2.rss",
+      "uploaded_name": "prod2.rss",
+      "source_url": "https://www.bls.gov/feed/prod2.rss",
+      "sha256": "99eba006b4b5940cbb4bc89658ba55ba3c97831fb47b7a92ce0117baa2907d97",
+      "size_bytes": 8651,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "atom_feed",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "xml_well_formed": true,
+        "root_local_name": "feed",
+        "namespace": "http://www.w3.org/2005/Atom",
+        "feed_id": "bls.gov:feed:prod2",
+        "title": "Productivity and Costs",
+        "entry_count": 12
+      }
+    },
+    {
+      "canonical_path": "original/rss/ximpim.rss",
+      "uploaded_name": "ximpim.rss",
+      "source_url": "https://www.bls.gov/feed/ximpim.rss",
+      "sha256": "dce8ae1b28856e1024b0f45456566bb14d0c1b295db9db2b0cf601929529419e",
+      "size_bytes": 8495,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "atom_feed",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "xml_well_formed": true,
+        "root_local_name": "feed",
+        "namespace": "http://www.w3.org/2005/Atom",
+        "feed_id": "bls.gov:feed:ximpim",
+        "title": "U.S. Import and Export Price Indexes",
+        "entry_count": 12
+      }
+    },
+    {
+      "canonical_path": "original/release/cpi-09112026-view-source-wrapper.html",
+      "uploaded_name": "cpi-09112026.html.htm",
+      "source_url": "https://www.bls.gov/news.release/archives/cpi_09112026.htm",
+      "sha256": "6cda44229fd6d72f36ab3ad2d925416efd5044599c35bf1c8ba27e22467faaf8",
+      "size_bytes": 6452989,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "browser_view_source_wrapper",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "html_present": true,
+        "saved_from_url": "https://www.bls.gov/news.release/archives/cpi_09112026.htm"
+      }
+    },
+    {
+      "canonical_path": "original/release/empsit-09042026-view-source-wrapper.html",
+      "uploaded_name": "empsit-09042026.html.htm",
+      "source_url": "https://www.bls.gov/news.release/archives/empsit_09042026.htm",
+      "sha256": "efdef0b004e45824010ba560a4d1cfa88bcac1d7decf24d8da3bc4dabcf9a46a",
+      "size_bytes": 4950179,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "browser_view_source_wrapper",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "html_present": true,
+        "saved_from_url": "https://www.bls.gov/news.release/archives/empsit_09042026.htm"
+      }
+    },
+    {
+      "canonical_path": "original/release/prod2-q1-2026-preliminary-view-source-wrapper.html",
+      "uploaded_name": "prod2-q1-2026-preliminary.html.htm",
+      "source_url": "https://www.bls.gov/news.release/archives/prod2_05072026.htm",
+      "sha256": "19224d5b9858f5edac12dd32585fc2904be5550381a7057a3c4ac131fc7f6e89",
+      "size_bytes": 369230,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "browser_view_source_wrapper",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "html_present": true,
+        "saved_from_url": "https://www.bls.gov/news.release/archives/prod2_05072026.htm"
+      }
+    },
+    {
+      "canonical_path": "original/release/prod2-q1-2026-revised-view-source-wrapper.html",
+      "uploaded_name": "prod2-q1-2026-revised.html.htm",
+      "source_url": "https://www.bls.gov/news.release/archives/prod2_06042026.htm",
+      "sha256": "54e94d5c8f3fee7104b7f8865ade3342f9a97c98790db94c243a47d2a9648967",
+      "size_bytes": 370817,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "browser_view_source_wrapper",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "html_present": true,
+        "saved_from_url": "https://www.bls.gov/news.release/archives/prod2_06042026.htm"
+      }
+    },
+    {
+      "canonical_path": "original/release/eci-07312026.html",
+      "uploaded_name": "eci-07312026.html",
+      "source_url": "https://www.bls.gov/news.release/archives/eci_07312026.htm",
+      "sha256": "ba34231618c068e4853b50b5480150c66f22bb0b2f1604735d27cdbf91962f4d",
+      "size_bytes": 599544,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "browser_saved_html",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "html_present": true,
+        "saved_from_url": "https://www.bls.gov/news.release/archives/eci_07312026.htm"
+      }
+    },
+    {
+      "canonical_path": "original/release/ppi-09102026.html",
+      "uploaded_name": "ppi-09102026.html",
+      "source_url": "https://www.bls.gov/news.release/archives/ppi_09102026.htm",
+      "sha256": "c97ff9663baf2da05535d7cc7ea292d34e4ff46b6e6d2f7bf5ac24926f5ab53b",
+      "size_bytes": 1595442,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "browser_saved_html",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "html_present": true,
+        "saved_from_url": "https://www.bls.gov/news.release/archives/ppi_09102026.htm"
+      }
+    },
+    {
+      "canonical_path": "original/release/jolts-09012026.html",
+      "uploaded_name": "jolts-09012026.html",
+      "source_url": "https://www.bls.gov/news.release/archives/jolts_09012026.htm",
+      "sha256": "b0d82e1d93bb7af0615ec3057dc8c728f649ace59a62cde5a09210914c3ac049",
+      "size_bytes": 737665,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "browser_saved_html",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "html_present": true,
+        "saved_from_url": "https://www.bls.gov/news.release/archives/jolts_09012026.htm"
+      }
+    },
+    {
+      "canonical_path": "original/release/ximpim-09162026.html",
+      "uploaded_name": "ximpim-09162026.html.html",
+      "source_url": "https://www.bls.gov/news.release/archives/ximpim_09162026.htm",
+      "sha256": "e317bd2000494081b41c2c4d8e653118749ff3773349d06e11ef468293aa99a3",
+      "size_bytes": 520522,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "browser_saved_html",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "html_present": true,
+        "saved_from_url": "https://www.bls.gov/news.release/archives/ximpim_09162026.htm"
+      }
+    },
+    {
+      "canonical_path": "original/release/empsit-current.html",
+      "uploaded_name": "empsit-current.html",
+      "source_url": "https://www.bls.gov/news.release/empsit.nr0.htm",
+      "sha256": "d7e7a96c473f486f1e3bef06862167015970e36ce5f20c550c92bc53f61dd7b5",
+      "size_bytes": 70630,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "browser_saved_html",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "html_present": true,
+        "saved_from_url": "https://www.bls.gov/news.release/empsit.nr0.htm"
+      }
+    },
+    {
+      "canonical_path": "original/release/cpi-current.html",
+      "uploaded_name": "cpi-current.html",
+      "source_url": "https://www.bls.gov/news.release/cpi.nr0.htm",
+      "sha256": "9a5ec4f0d1c8aa4d432c7819f68093453f3e108c0fcebcedb362ff63860f7d2a",
+      "size_bytes": 94530,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "browser_saved_html",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "html_present": true,
+        "saved_from_url": "https://www.bls.gov/news.release/cpi.nr0.htm"
+      }
+    },
+    {
+      "canonical_path": "original/schedule/bls-prod2-schedule.html",
+      "uploaded_name": "bls-prod2-schedule.html",
+      "source_url": "https://www.bls.gov/schedule/news_release/prod2.htm",
+      "sha256": "ce7d52eae9f536aae2121f68a920871e7f912a0282efd4209efe6f75e0cce6e5",
+      "size_bytes": 61830,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "browser_saved_html",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "html_present": true,
+        "saved_from_url": "https://www.bls.gov/schedule/news_release/prod2.htm"
+      }
+    },
+    {
+      "canonical_path": "original/schedule/bls-release-calendar.html",
+      "uploaded_name": "bls-release-calendar.html",
+      "source_url": "https://www.bls.gov/schedule/2026/09_sched.htm",
+      "sha256": "44530d5023e52bea12231f91a5a2436c3d1dda5acc177f502008b64e2431c7d8",
+      "size_bytes": 63604,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "browser_saved_html",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "html_present": true,
+        "saved_from_url": "https://www.bls.gov/schedule/2026/09_sched.htm"
+      }
+    },
+    {
+      "canonical_path": "original/errata/bls-errata.html",
+      "uploaded_name": "bls-errata.html.html",
+      "source_url": "https://www.bls.gov/errata/",
+      "sha256": "e48cc88797a43b73963d279c91cddb5034fb683f66a36148ce2d5abc92ff4a3a",
+      "size_bytes": 333784,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "browser_saved_html",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "html_present": true,
+        "saved_from_url": "https://www.bls.gov/errata/"
+      }
+    },
+    {
+      "canonical_path": "original/schedule/bls.ics",
+      "uploaded_name": "bls (1).ics",
+      "source_url": "https://www.bls.gov/schedule/news_release/bls.ics",
+      "sha256": "92a350111ace106deaab5584e4084366bd367b594a0d0bad116008d82d63e501",
+      "size_bytes": 80672,
+      "provenance_class": "authentic_official_content_user_supplied",
+      "capture_method": "ics",
+      "connector_observed_transport": false,
+      "retrieval_time_utc": null,
+      "transport_evidence_proven": {
+        "http_status": false,
+        "content_type": false,
+        "redirect_chain": false,
+        "etag": false,
+        "last_modified": false,
+        "conditional_304": false
+      },
+      "content_validation": {
+        "vcalendar": true,
+        "version_2": true,
+        "timezone": "X-WR-TIMEZONE:US-Eastern",
+        "vevent_count": 313
+      }
+    }
+  ],
+  "derived_parser_candidates": [
+    {
+      "path": "derived/cpi-09112026.html",
+      "derived_from": "original/release/cpi-09112026-view-source-wrapper.html",
+      "sha256": "e84214b3f8ca5238b809bf80b242ccc1b264392c41dcdf1fbf39542cee4d64b5",
+      "size_bytes": 1371202,
+      "transformation": "Extract td.line-content text from Chrome view-source wrapper, joined by LF. Browser HTML entity decoding applied by HTML parser.",
+      "parser_fixture_candidate": true
+    },
+    {
+      "path": "derived/empsit-09042026.html",
+      "derived_from": "original/release/empsit-09042026-view-source-wrapper.html",
+      "sha256": "c8e3abda930e8b814005ab8ff5c0d28c091f149b65f889a14ce099f3c866a96d",
+      "size_bytes": 1062208,
+      "transformation": "Extract td.line-content text from Chrome view-source wrapper, joined by LF. Browser HTML entity decoding applied by HTML parser.",
+      "parser_fixture_candidate": true
+    },
+    {
+      "path": "derived/prod2-q1-2026-preliminary.html",
+      "derived_from": "original/release/prod2-q1-2026-preliminary-view-source-wrapper.html",
+      "sha256": "c4ee99440b612cf485b4df430354a5bfa90b6c29eb16c8967d837063e598c9f0",
+      "size_bytes": 98720,
+      "transformation": "Extract td.line-content text from Chrome view-source wrapper, joined by LF. Browser HTML entity decoding applied by HTML parser.",
+      "parser_fixture_candidate": true
+    },
+    {
+      "path": "derived/prod2-q1-2026-revised.html",
+      "derived_from": "original/release/prod2-q1-2026-revised-view-source-wrapper.html",
+      "sha256": "4c0ad4ad11058d008134e2a26b86f5626440548d8ff670a217813c3eb3af7348",
+      "size_bytes": 99589,
+      "transformation": "Extract td.line-content text from Chrome view-source wrapper, joined by LF. Browser HTML entity decoding applied by HTML parser.",
+      "parser_fixture_candidate": true
+    }
+  ],
+  "known_transport_gaps": [
+    "HTTP success status from connector environment",
+    "actual response Content-Type from connector environment",
+    "redirect behavior from connector environment",
+    "ETag behavior",
+    "Last-Modified behavior",
+    "conditional 304 behavior"
+  ]
+}
