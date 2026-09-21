@@ -68,6 +68,7 @@ describe("initial SEC EDGAR ingestion migration", () => {
     ).toEqual([
       { version: "0001_sec_edgar_ingestion" },
       { version: "0002_federal_reserve_ingestion" },
+      { version: "0003_bls_ingestion" },
     ]);
   });
 
@@ -92,6 +93,11 @@ describe("initial SEC EDGAR ingestion migration", () => {
       .map(({ name }) => name);
 
     expect(names).toEqual([
+      "bls_discovery_receipts",
+      "bls_release_ledger",
+      "bls_release_metadata",
+      "bls_release_representations",
+      "bls_scope_health",
       "connector_checkpoints",
       "connector_circuit_breakers",
       "connector_poll_runs",
@@ -128,6 +134,7 @@ describe("initial SEC EDGAR ingestion migration", () => {
     ).toEqual([
       { version: "0001_sec_edgar_ingestion" },
       { version: "0002_federal_reserve_ingestion" },
+      { version: "0003_bls_ingestion" },
     ]);
   });
 

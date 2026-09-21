@@ -964,6 +964,7 @@ describe("Federal Reserve Board / FOMC Step 4.2 deterministic acceptance", () =>
     ).toEqual([
       { version: "0001_sec_edgar_ingestion" },
       { version: "0002_federal_reserve_ingestion" },
+      { version: "0003_bls_ingestion" },
     ]);
     expect(
       existsSync("test/acceptance/sec-edgar-step-4-1.acceptance.test.ts"),

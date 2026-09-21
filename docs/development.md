@@ -16,6 +16,13 @@ PATH=/Users/juyouqing/.cache/codex-runtimes/codex-primary-runtime/dependencies/n
 This prefix selects the workspace-provided Node 24 runtime. It is an environment
 bootstrap instruction, not an application runtime dependency.
 
+During BLS Stage A verification, the pnpm wrapper made one unintended
+registry-resolution attempt and failed with `ENOTFOUND`; no package was
+downloaded and the existing local store was restored. BLS Stage B uses the
+frozen lockfile and established local-runtime commands only. It does not run
+dependency installation, resolve the registry, change dependencies, or
+regenerate the lockfile.
+
 ## Offline tests
 
 Every ordinary Vitest project loads `test/helpers/no-network.ts`. The guard

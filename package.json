@@ -11,6 +11,7 @@
     "format:check": "prettier --check package.json pnpm-workspace.yaml tsconfig.json vitest.config.ts eslint.config.js test packages",
     "db:migrate": "node --import tsx packages/infrastructure/src/sqlite/migrate.ts",
     "federal-reserve": "node --import tsx apps/worker/src/federal-reserve-cli.ts",
+    "bls": "node --import tsx apps/worker/src/bls-cli.ts",
     "sec-edgar": "node --import tsx apps/worker/src/sec-edgar-cli.ts",
     "lint": "eslint .",
     "test": "vitest run",

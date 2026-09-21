@@ -16,6 +16,10 @@ const MIGRATIONS = [
       import.meta.url,
     ),
   },
+  {
+    version: "0003_bls_ingestion",
+    url: new URL("./migrations/0003_bls_ingestion.sql", import.meta.url),
+  },
 ] as const;
 
 export function migrateDatabase(database: SqliteDatabase): void {

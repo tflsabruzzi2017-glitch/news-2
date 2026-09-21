@@ -6,6 +6,20 @@ export {
 } from "./database.js";
 export { migrateDatabase } from "./migrate.js";
 export {
+  type AcceptedBlsRelease,
+  type BlsDiscoveryReceipt,
+  type BlsDiscoveryReceiptCandidate,
+  type BlsPersistenceResult,
+  SqliteBlsIngestionStore,
+} from "./bls-ingestion-store.js";
+export {
+  type BlsCompletePollInput,
+  type BlsScopeClaim,
+  type BlsScopeHealthRecord,
+  type BlsScopeReference,
+  SqliteBlsSchedulerStore,
+} from "./bls-scheduler-store.js";
+export {
   type AcceptedFedArtifact,
   type FedArtifactLedgerRecord,
   type FedAcceptedPersistenceResult,

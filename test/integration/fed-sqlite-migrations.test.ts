@@ -40,6 +40,7 @@ describe("Federal Reserve ingestion migration", () => {
     ).toEqual([
       { version: "0001_sec_edgar_ingestion" },
       { version: "0002_federal_reserve_ingestion" },
+      { version: "0003_bls_ingestion" },
     ]);
     expect(database.pragmaRows("foreign_key_check")).toEqual([]);
     expect(database.pragmaValue<string>("integrity_check")).toBe("ok");
