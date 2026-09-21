@@ -1,0 +1,163 @@
+{
+  "schema_version": "bls-stage-c-acceptance-v1",
+  "decision": "STAGE C PASS — ELIGIBLE FOR SEPARATELY AUTHORIZED CONTROLLED LIVE SMOKE",
+  "frozen_commits": {
+    "stage_a": "f90877f173130e5909d439482b2e0efe71c098eb",
+    "stage_b": "81f36a27f0bc59dd180e793d329ea2211c2749c8"
+  },
+  "migration_sha256": {
+    "packages/infrastructure/src/sqlite/migrations/0001_sec_edgar_ingestion.sql": "d0fab0dd490e54d7c87dabb6f0296bc237e9bffeec9cefdba218930b4cb8c80f",
+    "packages/infrastructure/src/sqlite/migrations/0002_federal_reserve_ingestion.sql": "d4aea3e5e515b86ae007182292b06dc68aa0fb23b75c237c193efb1265998612",
+    "packages/infrastructure/src/sqlite/migrations/0003_bls_ingestion.sql": "6ff8c651564addb262817c7cf3a45cb16ea4dcdac7cb63e0c88b6ff97da89915"
+  },
+  "requirements": [
+    {
+      "id": "BLS-C-01",
+      "title": "Authentic production-shape fixture fidelity and reproducible derivation",
+      "evidence": [
+        "test/fixtures/bls/manifest.json",
+        "packages/connectors/government-official/bls/test/fixture-intake.test.ts",
+        "packages/connectors/government-official/bls/test/atom-parser.test.ts",
+        "test/acceptance/bls-stage-c-semantic-matrices.acceptance.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-02",
+      "title": "Canonical/provider separation and pure-news product boundary",
+      "evidence": [
+        "packages/connectors/government-official/bls/test/mapper.test.ts",
+        "test/contract/bls-connector.contract.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-03",
+      "title": "USDL/archive/composite identity precedence and collision safety",
+      "evidence": [
+        "packages/connectors/government-official/bls/test/classifier-identity.test.ts",
+        "test/acceptance/bls-stage-c-semantic-matrices.acceptance.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-04",
+      "title": "Atom/archive/current convergence and representation separation",
+      "evidence": [
+        "packages/connectors/government-official/bls/test/reconciliation.test.ts",
+        "packages/connectors/government-official/bls/test/page-parser-publication.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-05",
+      "title": "Publication hierarchy, timezone precision, and fail-closed conflicts",
+      "evidence": [
+        "packages/connectors/government-official/bls/test/page-parser-publication.test.ts",
+        "packages/connectors/government-official/bls/test/atom-parser.test.ts",
+        "test/acceptance/bls-stage-c-semantic-matrices.acceptance.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-06",
+      "title": "Seven-day artifact-publication bootstrap without surrogate dates",
+      "evidence": [
+        "packages/connectors/government-official/bls/test/page-parser-publication.test.ts",
+        "test/acceptance/bls-stage-c-semantic-matrices.acceptance.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-07",
+      "title": "BLS-specific edition, revision, correction, and reissue semantics",
+      "evidence": [
+        "packages/connectors/government-official/bls/test/calendar-revision.test.ts",
+        "test/acceptance/bls-stage-c-semantic-matrices.acceptance.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-08",
+      "title": "Exact allowlist and auditable governed exclusions",
+      "evidence": [
+        "packages/connectors/government-official/bls/test/classifier-identity.test.ts",
+        "test/integration/bls-poller.test.ts",
+        "test/acceptance/bls-stage-c-semantic-matrices.acceptance.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-09",
+      "title": "BLS-specific access, retry, 429, 403, 404, redirect, and dead-letter semantics",
+      "evidence": [
+        "packages/connectors/government-official/bls/test/client.test.ts",
+        "test/integration/bls-poller.test.ts",
+        "test/integration/bls-stage-c-access.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-10",
+      "title": "Conditional validator persistence and 304 no-semantic-write behavior",
+      "evidence": [
+        "packages/connectors/government-official/bls/test/client.test.ts",
+        "test/integration/bls-poller.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-11",
+      "title": "Atomic artifact persistence, minimum receipt convergence, and ledger historical safety",
+      "evidence": [
+        "test/integration/bls-persistence.test.ts",
+        "test/integration/bls-stage-c-history.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-12",
+      "title": "Lease, cadence, restart, circuit, and shared-capacity scheduler behavior",
+      "evidence": [
+        "packages/connectors/government-official/bls/test/config-scheduler.test.ts",
+        "test/integration/bls-scheduler.test.ts",
+        "test/integration/bls-stage-c-access.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-13",
+      "title": "Replay, crash recovery, repeated-poll idempotency, and dead-letter recovery",
+      "evidence": [
+        "packages/connectors/government-official/bls/test/replay.test.ts",
+        "test/integration/bls-poller.test.ts",
+        "test/integration/bls-persistence.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-14",
+      "title": "Bounded versioned poll-evidence envelope under authentic and adversarial loads",
+      "evidence": [
+        "packages/connectors/government-official/bls/test/poll-evidence.test.ts",
+        "test/integration/bls-scheduler.test.ts",
+        "test/acceptance/bls-stage-c-semantic-matrices.acceptance.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-15",
+      "title": "Fresh and upgrade migration safety with immutable SEC/Fed migrations",
+      "evidence": [
+        "test/integration/bls-sqlite-migrations.test.ts",
+        "test/integration/bls-stage-c-migration.test.ts"
+      ]
+    },
+    {
+      "id": "BLS-C-16",
+      "title": "Cross-connector regression and structurally offline network boundary",
+      "evidence": [
+        "test/acceptance/sec-edgar-step-4-1.acceptance.test.ts",
+        "test/acceptance/federal-reserve-step-4-2.acceptance.test.ts",
+        "test/contract/no-live-ci.contract.test.ts",
+        "test/helpers/no-network.ts",
+        "docs/connectors/bls-stage-c-production-shape-review.md"
+      ]
+    }
+  ],
+  "unresolved_transport_facts": [
+    "successful access from intended runtime/environment",
+    "actual production Content-Type",
+    "redirect behavior",
+    "ETag",
+    "Last-Modified",
+    "real conditional 304 behavior",
+    "actual Akamai/access-control behavior at the deployment environment"
+  ]
+}

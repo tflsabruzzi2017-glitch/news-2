@@ -62,4 +62,48 @@ describe("BLS replay coordination", () => {
     await expect(failing.replayQuarantine("q1")).rejects.toThrow("fail");
     expect(state).toBe("available");
   });
+
+  it("replays a dead letter once and preserves deterministic resolved state", async () => {
+    let state: ReplayState = "available";
+    let calls = 0;
+    const job = {
+      deadLetterJobId: "d1",
+      sourceId: "bls",
+      deliveryEndpointId: "bls_official:rss:cpi",
+      jobType: "bls_scope_poll",
+      idempotencyKey: "bls:rss:cpi:snapshot",
+      checkpointReference: null,
+      attemptCount: 4,
+      lastErrorClassification: "transient" as const,
+      traceId: "trace-d1",
+      failedAt: "2026-09-21T12:00:00.000Z",
+      replayState: state,
+    };
+    const store = {
+      findQuarantineRecord: () => null,
+      findDeadLetterJob: () => ({ ...job, replayState: state }),
+      transitionReplayState: (
+        _kind: "quarantine" | "dead_letter",
+        _id: string,
+        from: ReplayState,
+        to: ReplayState,
+      ) => {
+        if (state !== from) return false;
+        state = to;
+        return true;
+      },
+    };
+    const service = new BlsReplayService(store, {
+      replayQuarantine: () => Promise.resolve("resolved"),
+      replayDeadLetter: () => {
+        calls += 1;
+        return Promise.resolve("resolved");
+      },
+    });
+
+    expect(await service.replayDeadLetter("d1")).toBe("resolved");
+    expect(await service.replayDeadLetter("d1")).toBe("already_resolved");
+    expect(calls).toBe(1);
+    expect(state).toBe("resolved");
+  });
 });

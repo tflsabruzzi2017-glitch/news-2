@@ -43,7 +43,11 @@ describe("BLS production poll orchestration", () => {
     const transport = new FakeTransport([
       response(
         200,
-        { "content-type": "application/atom+xml", etag: '"feed-v1"' },
+        {
+          "content-type": "application/atom+xml",
+          etag: '"feed-v1"',
+          "last-modified": "Mon, 14 Sep 2026 12:00:00 GMT",
+        },
         oneCpiEntry(),
       ),
       response(
@@ -62,13 +66,28 @@ describe("BLS production poll orchestration", () => {
       counts: { accepted: 1 },
     });
     const before = tableCounts(db);
+    const publicationBefore = db.get<{
+      published_at: string;
+      publication_time_origin: string;
+    }>(
+      "SELECT published_at, publication_time_origin FROM source_items WHERE source_id='bls'",
+    );
     clock.value = "2026-09-15T12:05:00.000Z";
     expect(await poller.pollScope("rss:cpi", "w1")).toEqual({
       kind: "completed_not_modified",
     });
     expect(tableCounts(db)).toEqual(before);
+    expect(
+      db.get<{
+        published_at: string;
+        publication_time_origin: string;
+      }>(
+        "SELECT published_at, publication_time_origin FROM source_items WHERE source_id='bls'",
+      ),
+    ).toEqual(publicationBefore);
     expect(transport.requests[2]?.headers).toMatchObject({
       "if-none-match": '"feed-v1"',
+      "if-modified-since": "Mon, 14 Sep 2026 12:00:00 GMT",
     });
     expect(
       db.get<{ http_status: number }>(

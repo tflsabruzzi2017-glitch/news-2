@@ -73,6 +73,21 @@ describe("BLS Atom parser", () => {
     ]);
   });
 
+  it("treats missing Atom publication evidence as an item failure, never retrieval time", () => {
+    const xml = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><id>bls.gov:feed:cpi</id><title>Consumer Price Index</title><entry><title>valid</title><link href="https://www.bls.gov/news.release/archives/cpi_01012026.htm"/><id>valid-id</id><published>2026-01-01T08:30:00-05:00</published></entry><entry><title>missing publication</title><link href="https://www.bls.gov/news.release/archives/cpi_02012026.htm"/><id>missing-time</id></entry></feed>`;
+    const result = parseBlsAtomSnapshot(xml, input("cpi"));
+    expect(result.kind).toBe("enumerated");
+    if (result.kind !== "enumerated") return;
+    expect(result.items).toHaveLength(1);
+    expect(result.malformedItems[0]?.reasonCodes).toContain(
+      "MISSING_ATOM_PUBLISHED",
+    );
+    expect(result.malformedItems[0]).not.toHaveProperty(
+      "publicationEvidence",
+      retrievedAt,
+    );
+  });
+
   it("rejects malformed feed structure as snapshot corruption", () => {
     const result = parseBlsAtomSnapshot("<feed><entry>", input("cpi"));
     expect(result.kind).toBe("snapshot_corrupt");

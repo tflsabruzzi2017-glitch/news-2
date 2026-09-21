@@ -107,4 +107,35 @@ describe("bls-poll-evidence-v1", () => {
       }),
     ).toThrow(/byte limit/u);
   });
+
+  it("supports explicit bounded backfill batches without changing either hard limit", () => {
+    const decisions = Array.from({ length: 300 }, (_, index) => ({
+      decisionId: `backfill-${String(index)}`,
+      scopeKey: "rss:cpi",
+      reason: "OUTSIDE_SEVEN_DAY_PUBLICATION_BOOTSTRAP",
+      rulesetVersion: "bls-bootstrap-v1",
+      configurationFingerprint: "sha256:x",
+      safeOfficialReference: null,
+      firstObservedAt: "2026-09-21T12:00:00.000Z",
+      lastObservedAt: "2026-09-21T12:00:00.000Z",
+    }));
+    const batches = [decisions.slice(0, 256), decisions.slice(256)];
+    expect(
+      batches.map((auditDecisions) =>
+        serializeBlsPollEvidence({
+          schemaVersion: "bls-poll-evidence-v1",
+          outcomeCounts: {
+            accepted: 0,
+            unchanged: 0,
+            versioned: 0,
+            excluded: auditDecisions.length,
+            quarantined: 0,
+          },
+          auditDecisions,
+        }),
+      ),
+    ).toHaveLength(2);
+    expect(BLS_POLL_EVIDENCE_MAX_DECISIONS).toBe(256);
+    expect(BLS_POLL_EVIDENCE_MAX_BYTES).toBe(128 * 1024);
+  });
 });

@@ -3,7 +3,7 @@ import { globSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isFederalReserveLiveEnabled } from "../../apps/worker/src/federal-reserve-live-transport.js";
 
-describe("normal CI excludes live SEC and Federal Reserve access", () => {
+describe("normal CI excludes live official-source access", () => {
   it("keeps live-smoke opt-in out of normal scripts and CI workflows", () => {
     const packageJson = JSON.parse(
       readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
@@ -11,16 +11,29 @@ describe("normal CI excludes live SEC and Federal Reserve access", () => {
     for (const [name, command] of Object.entries(packageJson.scripts)) {
       if (name === "sec-edgar:live-smoke") continue;
       expect(command, name).not.toMatch(
-        /live-smoke|SEC_EDGAR_LIVE_ENABLED|FEDERAL_RESERVE_LIVE_ENABLED/u,
+        /live-smoke|SEC_EDGAR_LIVE_ENABLED|FEDERAL_RESERVE_LIVE_ENABLED|BLS_LIVE_ENABLED|BEA_LIVE_ENABLED|CENSUS_LIVE_ENABLED/u,
       );
     }
     for (const path of globSync(".github/workflows/*.{yml,yaml}")) {
       if (!existsSync(path)) continue;
       const workflow = readFileSync(path, "utf8");
       expect(workflow).not.toMatch(
-        /(?:sec-edgar|federal-reserve):live-smoke|(?:SEC_EDGAR|FEDERAL_RESERVE)_LIVE_ENABLED\s*:\s*(?:1|true)/u,
+        /(?:sec-edgar|federal-reserve|bls|bea|census):live-smoke|(?:SEC_EDGAR|FEDERAL_RESERVE|BLS|BEA|CENSUS)_LIVE_ENABLED\s*:\s*(?:1|true)/u,
       );
     }
+  });
+
+  it("keeps BLS, BEA, and Census live flags absent throughout Stage C", () => {
+    expect(process.env.BLS_LIVE_ENABLED).toBeUndefined();
+    expect(process.env.BEA_LIVE_ENABLED).toBeUndefined();
+    expect(process.env.CENSUS_LIVE_ENABLED).toBeUndefined();
+    const blsComposition = readFileSync(
+      new URL("../../apps/worker/src/bls-composition.ts", import.meta.url),
+      "utf8",
+    );
+    expect(blsComposition).not.toMatch(
+      /BLS_LIVE_ENABLED|fetch\(|node:https|node:http/u,
+    );
   });
   it("retains the deterministic network guard in every normal Vitest project", () => {
     const config = readFileSync(
