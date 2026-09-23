@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { globSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isFederalReserveLiveEnabled } from "../../apps/worker/src/federal-reserve-live-transport.js";
+import { isBlsLiveEnabled } from "../../apps/worker/src/bls-live-transport.js";
 
 describe("normal CI excludes live official-source access", () => {
   it("keeps live-smoke opt-in out of normal scripts and CI workflows", () => {
@@ -34,6 +35,18 @@ describe("normal CI excludes live official-source access", () => {
     expect(blsComposition).not.toMatch(
       /BLS_LIVE_ENABLED|fetch\(|node:https|node:http/u,
     );
+  });
+  it("keeps the D0.5 BLS gate exact and outside normal scripts", () => {
+    expect(isBlsLiveEnabled({ BLS_LIVE_ENABLED: "true" })).toBe(true);
+    for (const value of ["", "false", "0", "1", "yes", "TRUE"]) {
+      expect(isBlsLiveEnabled({ BLS_LIVE_ENABLED: value })).toBe(false);
+    }
+    const cli = readFileSync(
+      new URL("../../apps/worker/src/bls-cli.ts", import.meta.url),
+      "utf8",
+    );
+    expect(cli).toContain('command === "controlled-smoke"');
+    expect(cli).not.toMatch(/setInterval|cron/iu);
   });
   it("retains the deterministic network guard in every normal Vitest project", () => {
     const config = readFileSync(

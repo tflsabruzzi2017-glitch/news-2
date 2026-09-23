@@ -94,6 +94,31 @@ describe("BLS access client", () => {
     expect(budget.acquisitions).toHaveLength(2);
   });
 
+  it("allows controlled smoke to stop after persisting the first 429 pause without changing the normal default", async () => {
+    const smokeTransport = new FakeTransport([
+      response(429, { "retry-after": "20" }),
+      response(200, { "content-type": "application/atom+xml" }, "<feed/>"),
+    ]);
+    const smoke = harness(smokeTransport, () => 0, "return_after_pause");
+
+    await expect(smoke.client.retrieve(request())).resolves.toMatchObject({
+      kind: "rate_limited",
+      status: 429,
+      retryAt: "2026-09-21T12:00:20.000Z",
+    });
+    expect(smoke.budget.pauses).toEqual(["2026-09-21T12:00:20.000Z"]);
+    expect(smoke.budget.acquisitions).toHaveLength(1);
+    expect(smokeTransport.requests).toHaveLength(1);
+
+    const normalTransport = new FakeTransport([
+      response(429, { "retry-after": "20" }),
+      response(200, { "content-type": "application/atom+xml" }, "<feed/>"),
+    ]);
+    const normal = harness(normalTransport);
+    expect((await normal.client.retrieve(request())).kind).toBe("success");
+    expect(normalTransport.requests).toHaveLength(2);
+  });
+
   it("opens BLS access control for required 403 but isolates optional representation 403", async () => {
     const required = harness(new FakeTransport([response(403)]));
     expect((await required.client.retrieve(request())).kind).toBe(
@@ -210,7 +235,11 @@ function request() {
   };
 }
 
-function harness(transport: FakeTransport, random = () => 0) {
+function harness(
+  transport: FakeTransport,
+  random = () => 0,
+  rateLimitBehavior: "retry" | "return_after_pause" = "retry",
+) {
   const budget = new FakeBudget();
   const access = new FakeAccess();
   const waits: number[] = [];
@@ -235,6 +264,7 @@ function harness(transport: FakeTransport, random = () => 0) {
         waits.push(milliseconds);
         return Promise.resolve();
       },
+      rateLimitBehavior,
     }),
   };
 }

@@ -1,8 +1,11 @@
+import { readFile } from "node:fs/promises";
+
 import {
   composeBls,
   loadBlsConfig,
   BLS_PRODUCTION_PIPELINE_ID,
 } from "./bls-composition.js";
+import { runBlsControlledSmoke } from "./bls-controlled-smoke.js";
 
 enum ExitCode {
   SUCCESS = 0,
@@ -30,6 +33,17 @@ async function main(): Promise<number> {
   if (command === "validate-config") {
     output({ command, valid: true, sourceId: config.sourceId });
     return ExitCode.SUCCESS;
+  }
+  if (command === "controlled-smoke") {
+    const rawConfig = JSON.parse(await readFile(configPath, "utf8")) as unknown;
+    const report = await runBlsControlledSmoke(rawConfig, process.env);
+    output({ command, pipelineId: BLS_PRODUCTION_PIPELINE_ID, report });
+    return report.decision === "pass"
+      ? ExitCode.SUCCESS
+      : report.decision === "blocked_access_control" ||
+          report.decision === "blocked_rate_limit"
+        ? ExitCode.ACCESS_BLOCKED
+        : ExitCode.OPERATIONAL_FAILURE;
   }
   const root = composeBls(config);
   try {

@@ -19,13 +19,25 @@ describe("BLS Stage B connector contracts", () => {
     }
   });
 
-  it("uses exact governed scopes and one production pipeline without live transport", () => {
+  it("uses exact governed scopes and keeps ordinary composition offline", () => {
     expect(BLS_APPROVED_SCOPES).toHaveLength(10);
     expect(BLS_PRODUCTION_PIPELINE_ID).toBe("bls_production_pipeline_v1");
     const composition = source("apps/worker/src/bls-composition.ts");
     expect(composition).not.toContain("BLS_LIVE_ENABLED");
     expect(composition).not.toContain("fetch(");
     expect(composition).not.toContain("node:https");
+  });
+
+  it("adds only an explicit one-shot controlled-smoke path on the same production pipeline", () => {
+    const smoke = source("apps/worker/src/bls-controlled-smoke.ts");
+    const cli = source("apps/worker/src/bls-cli.ts");
+    expect(smoke).toContain('"bls_production_pipeline_v1"');
+    expect(smoke).toContain('"https://www.bls.gov/feed/cpi.rss"');
+    expect(smoke).toContain("BLS_CONTROLLED_SMOKE_MAX_ATTEMPTS = 4");
+    expect(smoke).not.toMatch(/pollDue|listDue|setInterval|cron/iu);
+    expect(cli).toContain('command === "controlled-smoke"');
+    expect(cli).toContain("runBlsControlledSmoke");
+    expect(cli).not.toContain("createBlsLiveTransport");
   });
 
   it("keeps BLS semantics independent and migration narrowly provider-specific", () => {

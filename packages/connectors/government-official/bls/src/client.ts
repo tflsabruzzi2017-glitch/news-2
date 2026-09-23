@@ -61,6 +61,7 @@ export interface BlsClientOptions {
   readonly clock: Clock;
   readonly random: () => number;
   readonly wait: (milliseconds: number) => Promise<void>;
+  readonly rateLimitBehavior?: "retry" | "return_after_pause";
 }
 
 export type BlsHttpResult =
@@ -81,6 +82,11 @@ export type BlsHttpResult =
       readonly receivedAt: UtcTimestamp;
     }
   | { readonly kind: "access_blocked"; readonly status: 403 | null }
+  | {
+      readonly kind: "rate_limited";
+      readonly status: 429;
+      readonly retryAt: UtcTimestamp;
+    }
   | { readonly kind: "source_incident"; readonly status: 404 }
   | {
       readonly kind: "reconciliation_incident";
@@ -261,6 +267,9 @@ export class BlsClient {
             now,
           ) ?? new Date(Date.parse(now) + 60_000).toISOString();
         this.options.budget.pauseUntil(pause);
+        if (this.options.rateLimitBehavior === "return_after_pause") {
+          return { kind: "rate_limited", status: 429, retryAt: pause };
+        }
       }
       if (!hasAttemptsRemaining(attempts, this.options.maximumAttempts)) break;
       await this.retryWait(attempts - 1);

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -37,6 +37,21 @@ describe("independent BLS CLI", () => {
       sourceId: "bls",
       circuitAllowed: true,
     });
+  });
+
+  it("keeps the explicit controlled-smoke command fail-closed without exact live opt-in", () => {
+    const root = mkdtempSync(join(tmpdir(), "bls-cli-smoke-"));
+    roots.push(root);
+    const configPath = join(root, "config.json");
+    const databasePath = join(root, "normal.sqlite");
+    writeFileSync(configPath, JSON.stringify(config(databasePath)));
+
+    const smoke = run(["controlled-smoke", "--config", configPath]);
+
+    expect(smoke.status).toBe(5);
+    expect(smoke.stderr).toContain("exact explicit opt-in");
+    expect(smoke.stdout).toBe("");
+    expect(() => readFileSync(databasePath)).toThrow();
   });
 });
 
