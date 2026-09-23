@@ -13,7 +13,6 @@ import type {
   UtcTimestamp,
 } from "../../../packages/contracts/src/index.js";
 import { parseBlsAtomSnapshot } from "../../../packages/connectors/government-official/bls/src/atom-parser.js";
-import { parseBlsIcsSchedule } from "../../../packages/connectors/government-official/bls/src/calendar.js";
 import {
   BlsClient,
   type BlsHttpResult,
@@ -60,8 +59,6 @@ import {
 
 export const BLS_CONTROLLED_SMOKE_FIRST_URL =
   "https://www.bls.gov/feed/cpi.rss" as const;
-export const BLS_CONTROLLED_SMOKE_ICS_URL =
-  "https://www.bls.gov/schedule/news_release/bls.ics" as const;
 export const BLS_CONTROLLED_SMOKE_MAX_ATTEMPTS = 4 as const;
 export const BLS_CONTROLLED_SMOKE_PIPELINE_ID =
   "bls_production_pipeline_v1" as const;
@@ -666,85 +663,12 @@ async function executeStages(
     outcomes.cpiConditional = "unresolved_no_validators";
   }
 
-  if (context.budget.remaining > 0) {
-    const icsResult = await runIcsStage(context, outcomes);
-    if (icsResult !== null) return icsResult;
-  } else {
-    outcomes.calendarIcs = "not_run_budget_exhausted";
-  }
+  outcomes.calendarIcs = "not_run_not_required";
   return {
     decision: "pass",
     classification: "controlled_smoke_completed",
     stageOutcomes: outcomes,
   };
-}
-
-async function runIcsStage(
-  context: SmokeContext,
-  outcomes: ReturnType<typeof mutableStageOutcomes>,
-): Promise<PartialSmokeResult | null> {
-  const claim = {
-    sourceId: context.config.sourceId,
-    scopeKey: "calendar:ics" as const,
-    leaseOwner: context.workerId,
-  };
-  const startedAt = context.clock.now();
-  if (
-    !context.scheduler.acquireLease({
-      ...claim,
-      now: startedAt,
-      expiresAt: plus(startedAt, 120_000),
-    })
-  ) {
-    return failure("ics_scope_not_claimed", outcomes);
-  }
-  context.transport.setStage("calendar_ics");
-  const response = await context.client.retrieve({
-    scopeKey: "calendar:ics",
-    endpointRole: "required_discovery",
-    url: BLS_CONTROLLED_SMOKE_ICS_URL,
-    validators: context.scheduler.validators(claim),
-  });
-  const stopped = stoppedResult(response, outcomes, "calendarIcs");
-  if (stopped !== null) {
-    context.scheduler.releaseLease(claim);
-    return stopped;
-  }
-  if (response.kind !== "success") {
-    context.scheduler.releaseLease(claim);
-    return failure(`calendar_ics_${response.kind}`, outcomes);
-  }
-  context.transport.markStageFinal("calendar_ics", response.finalUrl);
-  const parsed = parseBlsIcsSchedule(
-    new TextDecoder().decode(response.body),
-    BLS_CONTROLLED_SMOKE_ICS_URL,
-  );
-  if (parsed.kind !== "enumerated") {
-    context.scheduler.releaseLease(claim);
-    return failure("calendar_ics_snapshot_corrupt", outcomes);
-  }
-  const counts = zeroCounts();
-  counts.quarantined = parsed.malformedCount;
-  counts.excluded = parsed.events.filter(
-    ({ program }) => program === "excluded",
-  ).length;
-  completeScope(context, {
-    claim,
-    pollRunId: stableId("bls-smoke-poll", `calendar:ics|${startedAt}`),
-    scopeKey: "calendar:ics",
-    discoveryStrategy: "bls_schedule_v1",
-    startedAt,
-    response,
-    cursorPayload: {
-      scheduledEventCount: parsed.events.length,
-      malformedCount: parsed.malformedCount,
-    },
-    counts,
-    audits: [],
-    nextIntervalSeconds: 21_600,
-  });
-  outcomes.calendarIcs = "success";
-  return null;
 }
 
 function persistSelectedCpi(

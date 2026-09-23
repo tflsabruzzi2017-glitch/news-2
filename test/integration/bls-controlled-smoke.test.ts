@@ -76,7 +76,7 @@ describe("BLS controlled live-smoke runner", () => {
     });
   });
 
-  it("advances sequentially using a live-discovered archive, persisted validators, one conditional observation, and ICS", async () => {
+  it("stops after three actual transmissions when live validators support one conditional observation", async () => {
     const transport = new QueueTransport([
       response(
         200,
@@ -93,11 +93,6 @@ describe("BLS controlled live-smoke runner", () => {
         fixture("derived/cpi-09112026.html"),
       ),
       response(304, { etag: '"cpi-live"' }),
-      response(
-        200,
-        { "content-type": "text/calendar" },
-        fixture("original/schedule/bls.ics"),
-      ),
     ]);
 
     const result = await run(transport);
@@ -107,14 +102,13 @@ describe("BLS controlled live-smoke runner", () => {
       BLS_CONTROLLED_SMOKE_FIRST_URL,
       archiveUrl,
       BLS_CONTROLLED_SMOKE_FIRST_URL,
-      "https://www.bls.gov/schedule/news_release/bls.ics",
     ]);
     expect(transport.requests[2]?.headers).toMatchObject({
       "if-none-match": '"cpi-live"',
       "if-modified-since": "Fri, 11 Sep 2026 12:00:00 GMT",
     });
-    expect(result.attemptCount).toBe(4);
-    expect(result.transportEvidence).toHaveLength(4);
+    expect(result.attemptCount).toBe(3);
+    expect(result.transportEvidence).toHaveLength(3);
     expect(
       result.transportEvidence.every(
         (item) => item.limiterAcquiredAt === observedAt,
@@ -124,7 +118,7 @@ describe("BLS controlled live-smoke runner", () => {
       cpiAtom: "success",
       cpiArchive: "accepted",
       cpiConditional: "not_modified",
-      calendarIcs: "success",
+      calendarIcs: "not_run_not_required",
     });
     expect(result.finalCounts).toMatchObject({
       sourceItems: 1,
@@ -148,7 +142,7 @@ describe("BLS controlled live-smoke runner", () => {
     expect(result.temporaryDatabaseRemoved).toBe(true);
   });
 
-  it("does not fabricate conditional validators and leaves room only for justified stages", async () => {
+  it("stops after two actual transmissions when the live feed supplies no validators", async () => {
     const transport = new QueueTransport([
       response(
         200,
@@ -160,11 +154,6 @@ describe("BLS controlled live-smoke runner", () => {
         { "content-type": "text/html" },
         fixture("derived/cpi-09112026.html"),
       ),
-      response(
-        200,
-        { "content-type": "text/calendar" },
-        fixture("original/schedule/bls.ics"),
-      ),
     ]);
     const result = await run(transport);
 
@@ -172,10 +161,15 @@ describe("BLS controlled live-smoke runner", () => {
     expect(result.stageOutcomes.cpiConditional).toBe(
       "unresolved_no_validators",
     );
-    expect(transport.requests).toHaveLength(3);
-    expect(transport.requests[2]?.url).toBe(
-      "https://www.bls.gov/schedule/news_release/bls.ics",
-    );
+    expect(result.attemptCount).toBe(2);
+    expect(transport.requests).toHaveLength(2);
+    expect(result.stageOutcomes.calendarIcs).toBe("not_run_not_required");
+    expect(
+      transport.requests.filter(
+        ({ url }) =>
+          url === "https://www.bls.gov/schedule/news_release/bls.ics",
+      ),
+    ).toHaveLength(0);
     expect(
       transport.requests.flatMap(({ headers }) => Object.keys(headers)),
     ).not.toContain("if-none-match");
