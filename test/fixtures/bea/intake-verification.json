@@ -1,0 +1,48 @@
+{
+  "status": "PASS_WITH_TRANSPORT_EVIDENCE_DEFERRED",
+  "checks": {
+    "all_9_required_semantic_fixture_classes_present": true,
+    "all_raw_files_byte_preserved_in_package": true,
+    "official_bea_urls_present_or_explicit_for_rss": true,
+    "gdp_advance_present": true,
+    "gdp_second_combined_present": true,
+    "gdp_third_present": true,
+    "personal_income_outlays_present": true,
+    "monthly_trade_joint_ids_present": true,
+    "trade_annual_revision_joint_ids_present": true,
+    "schedule_present": true,
+    "explicit_correction_example_present": true,
+    "incorrect_prior_pio_capture_excluded": true,
+    "connector_transport_properties_verified": false
+  },
+  "verified_semantic_facts": {
+    "pio_release": {
+      "title": "Personal Income and Outlays, July 2026",
+      "release_id": "BEA 26–39",
+      "release_header": "EMBARGOED UNTIL RELEASE AT 8:30 a.m. EDT, Wednesday, August 26, 2026"
+    },
+    "gdp_second_combined": {
+      "release_id": "BEA 26–38",
+      "combined_components": [
+        "GDP (Second Estimate)",
+        "Corporate Profits"
+      ]
+    },
+    "monthly_trade_joint": {
+      "bea_id": "BEA 26—26",
+      "census_id": "CB 26—87"
+    },
+    "trade_annual_revision_joint": {
+      "bea_id": "BEA 26—27",
+      "census_id": "CB 26—88"
+    },
+    "correction_example": {
+      "explicit_errata_signal_present": true,
+      "signal": "Data corrected on May 4, 2006"
+    },
+    "rss": {
+      "format": "RSS 2.0",
+      "item_count": 48
+    }
+  }
+}

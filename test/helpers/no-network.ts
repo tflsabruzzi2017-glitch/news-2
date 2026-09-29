@@ -6,6 +6,17 @@ import tls from "node:tls";
 const OFFLINE_ERROR =
   "Network access is disabled in deterministic tests. Inject HttpTransport instead.";
 
+for (const liveFlag of [
+  "SEC_EDGAR_LIVE_ENABLED",
+  "FEDERAL_RESERVE_LIVE_ENABLED",
+  "BLS_LIVE_ENABLED",
+  "BEA_LIVE_ENABLED",
+]) {
+  if (process.env[liveFlag] === "true") {
+    throw new Error(`${liveFlag} must be disabled in deterministic tests.`);
+  }
+}
+
 function rejectNetwork(): never {
   throw new Error(OFFLINE_ERROR);
 }

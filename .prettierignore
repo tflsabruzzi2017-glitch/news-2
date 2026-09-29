@@ -3,3 +3,7 @@ test/fixtures/bls/original/**
 test/fixtures/bls/derived/**
 test/fixtures/bls/README.md
 test/fixtures/bls/manifest.json
+test/fixtures/bea/raw/**
+test/fixtures/bea/README.md
+test/fixtures/bea/manifest.json
+test/fixtures/bea/intake-verification.json

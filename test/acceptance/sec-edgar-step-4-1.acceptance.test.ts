@@ -991,7 +991,8 @@ describe("SEC EDGAR Step 4.1 deterministic acceptance", () => {
         (path) =>
           path.includes("sec-edgar") ||
           path.includes("federal-reserve") ||
-          path.includes("/bls"),
+          path.includes("/bls") ||
+          path.includes("/bea"),
       ),
     ).toBe(true);
     const secRuntime = globSync(
@@ -999,7 +1000,7 @@ describe("SEC EDGAR Step 4.1 deterministic acceptance", () => {
     );
     for (const path of secRuntime) {
       expect(readFileSync(path, "utf8"), path).not.toMatch(
-        /federal-reserve|government-official\/bls/u,
+        /federal-reserve|government-official\/(?:bls|bea)/u,
       );
     }
     const packageJson = await readFile(

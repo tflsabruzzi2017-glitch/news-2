@@ -1,0 +1,152 @@
+{
+  "schema_version": "bea-stage-a-acceptance-v1",
+  "decision": "BEA STAGE A OFFLINE SEMANTIC ACCEPTANCE — READY FOR REVIEW",
+  "fixture_boundary": {
+    "established": [
+      "parser-visible official BEA content shape",
+      "RSS 2.0 item and BEA extension-field shape",
+      "release-number and release-header evidence",
+      "edition, combined-release, joint-publisher, schedule, and correction semantics"
+    ],
+    "deferred": [
+      "connector-observed HTTP status",
+      "redirect behavior",
+      "ETag",
+      "Last-Modified",
+      "conditional 304 behavior",
+      "production-runtime access characteristics"
+    ]
+  },
+  "unsupported_semantic_slice": [
+    "page-level Published-date markup was not present in the supplied fixtures; precedence-three extraction remains unclaimed and fail-closed"
+  ],
+  "requirements": [
+    {
+      "id": "BEA-A-01",
+      "title": "Authentic fixture provenance and byte preservation",
+      "evidence": [
+        "test/fixtures/bea/manifest.json",
+        "packages/connectors/government-official/bea/test/fixture-intake.test.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-02",
+      "title": "Exact six-family V1 allowlist",
+      "evidence": [
+        "packages/connectors/government-official/bea/src/config.ts",
+        "packages/connectors/government-official/bea/test/config-types.test.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-03",
+      "title": "Observed RSS 2.0 and BEA extension parsing",
+      "evidence": [
+        "packages/connectors/government-official/bea/src/rss-parser.ts",
+        "packages/connectors/government-official/bea/test/rss-parser.test.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-04",
+      "title": "Malformed RSS item and feed boundaries",
+      "evidence": [
+        "packages/connectors/government-official/bea/test/rss-parser.test.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-05",
+      "title": "Durable release-page metadata parsing",
+      "evidence": [
+        "packages/connectors/government-official/bea/src/page-parser.ts",
+        "packages/connectors/government-official/bea/test/page-schedule-parser.test.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-06",
+      "title": "News versus Data schedule classification",
+      "evidence": [
+        "packages/connectors/government-official/bea/src/schedule-parser.ts",
+        "packages/connectors/government-official/bea/test/page-schedule-parser.test.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-07",
+      "title": "GDP edition and combined-release semantics",
+      "evidence": [
+        "packages/connectors/government-official/bea/src/classifier.ts",
+        "packages/connectors/government-official/bea/test/semantics.test.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-08",
+      "title": "Release identity precedence and collision handling",
+      "evidence": [
+        "packages/connectors/government-official/bea/src/identity.ts",
+        "packages/connectors/government-official/bea/test/semantics.test.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-09",
+      "title": "Publication evidence precedence and bootstrap",
+      "evidence": [
+        "packages/connectors/government-official/bea/src/publication.ts",
+        "packages/connectors/government-official/bea/test/semantics.test.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-10",
+      "title": "Explicit correction relationship evidence",
+      "evidence": [
+        "packages/connectors/government-official/bea/src/correction.ts",
+        "packages/connectors/government-official/bea/test/semantics.test.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-11",
+      "title": "Personal Income and Outlays release shape",
+      "evidence": [
+        "test/fixtures/bea/raw/Personal Income and Outlays, July 2026 _ U.S. Bureau of Economic Analysis (BEA).html",
+        "packages/connectors/government-official/bea/test/mapper.test.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-12",
+      "title": "Monthly and annual trade artifacts remain distinct",
+      "evidence": [
+        "packages/connectors/government-official/bea/test/page-schedule-parser.test.ts",
+        "packages/connectors/government-official/bea/test/mapper.test.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-13",
+      "title": "BEA-owned joint trade provenance",
+      "evidence": [
+        "packages/connectors/government-official/bea/src/mapper.ts",
+        "packages/connectors/government-official/bea/test/mapper.test.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-14",
+      "title": "Provider-separated canonical mapping candidates",
+      "evidence": [
+        "packages/connectors/government-official/bea/src/mapper.ts",
+        "test/contract/bea-stage-a.contract.test.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-15",
+      "title": "Offline and product-scope boundaries",
+      "evidence": [
+        "test/contract/bea-stage-a.contract.test.ts",
+        "test/helpers/no-network.ts"
+      ]
+    },
+    {
+      "id": "BEA-A-16",
+      "title": "Production-shape findings and deferred transport facts",
+      "evidence": [
+        "docs/connectors/bea-stage-a-production-shape-review.md",
+        "docs/verification/bea-stage-a-offline-semantic-acceptance.md"
+      ]
+    }
+  ]
+}

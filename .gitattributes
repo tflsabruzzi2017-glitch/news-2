@@ -1,3 +1,4 @@
 # Preserve authentic external evidence bytes, including source-significant whitespace.
 test/fixtures/bls/original/** -whitespace
 test/fixtures/bls/derived/** -whitespace
+test/fixtures/bea/raw/** -whitespace
