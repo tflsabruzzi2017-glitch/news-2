@@ -18,7 +18,7 @@ const news = JSON.parse(
 const styles = readFileSync(join(root, "styles.css"), "utf8");
 const index = readFileSync(join(root, "index.html"), "utf8");
 
-assert.ok(news.length >= 20 && news.length <= 40, "representative item count");
+assert.equal(news.length, 31, "accepted MVP-0 dataset remains unchanged");
 assert.equal(new Set(news.map(({ id }) => id)).size, news.length, "unique ids");
 assert.equal(sortNews(news)[0]?.id, "bls-ximpim-2026-08", "chronological sort");
 
@@ -36,9 +36,10 @@ assert.equal(
   "All filter keeps every item",
 );
 
-assert.ok(
-  news.some(({ status }) => status === "LIVE"),
-  "LIVE item exists",
+assert.equal(
+  news.filter(({ status }) => status === "LIVE").length,
+  1,
+  "only one validated live sample exists",
 );
 assert.ok(
   news.some(({ status }) => status === "DEMO DATA"),
@@ -46,9 +47,9 @@ assert.ok(
 );
 assert.ok(
   news
-    .filter(({ source }) => source === "BLS" || source === "BEA")
+    .filter(({ source }) => ["Federal Reserve", "BLS", "BEA"].includes(source))
     .every(({ status }) => status === "DEMO DATA"),
-  "BLS and BEA are never presented as live",
+  "Federal Reserve, BLS and BEA are never presented as live",
 );
 
 const liveMarkup = renderNewsCard(news.find(({ status }) => status === "LIVE"));
@@ -70,6 +71,16 @@ for (const item of news) {
 }
 
 assert.match(index, /US MARKET NEWS/, "masthead renders");
+assert.match(
+  index,
+  /Prototype \/ Experimental MVP/i,
+  "prototype indicator renders",
+);
+assert.match(
+  index,
+  /does not imply continuous production coverage/i,
+  "LIVE legend is precisely scoped",
+);
 assert.match(
   index,
   /America\/New_York|New York edition/,

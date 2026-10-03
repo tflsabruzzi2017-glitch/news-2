@@ -30,12 +30,18 @@ python3 -m http.server 4173 -d mvp-experiment/dist
 
 ## Deploy
 
-For Netlify or Vercel, set the project root to `mvp-experiment`, the build command
-to `node scripts/build.mjs`, and the publish/output directory to `dist`.
+Build the static package from the repository root:
+
+```bash
+node mvp-experiment/scripts/build.mjs
+```
+
+The output is written to `mvp-experiment/dist/`. Upload the contents of that
+directory to any static hosting provider.
 
 ## Data status
 
-- `LIVE`: a previously approved live SEC connector record retained in local
-  verification evidence.
+- `LIVE`: an item captured through a validated live ingestion path. It does not
+  imply continuous production coverage in this MVP.
 - `DEMO DATA`: authenticated or validated local fixture-derived examples.
-- Every BLS and BEA item is explicitly `DEMO DATA`.
+- Every Federal Reserve, BLS and BEA item is explicitly `DEMO DATA`.
