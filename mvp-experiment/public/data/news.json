@@ -1,0 +1,281 @@
+[
+  {
+    "id": "sec-live-aapl-form4-20260825",
+    "title": "Apple Inc. Form 4 ownership filing",
+    "source": "SEC",
+    "published_at": "2026-08-25T11:18:30.972Z",
+    "excerpt": "Previously validated through the live SEC EDGAR connector: accession 0001140361-26-033928, with issuer and submitting-agent provenance preserved.",
+    "official_url": "https://www.sec.gov/Archives/edgar/data/320193/000114036126033928/xslF345X06/form4.xml",
+    "status": "LIVE"
+  },
+  {
+    "id": "bea-pio-2026-07",
+    "title": "Personal Income and Outlays, July 2026",
+    "source": "BEA",
+    "published_at": "2026-08-26T12:30:00.000Z",
+    "excerpt": "Official BEA release fixture for personal income and consumer spending in July 2026; release number BEA 26-39.",
+    "official_url": "https://www.bea.gov/news/2026/personal-income-and-outlays-july-2026",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "bea-gdp-second-2026-q2",
+    "title": "GDP (Second Estimate) and Corporate Profits, 2nd Quarter 2026",
+    "source": "BEA",
+    "published_at": "2026-08-26T12:30:00.000Z",
+    "excerpt": "One combined official release artifact covering the second GDP estimate and corporate profits; release number BEA 26-38.",
+    "official_url": "https://www.bea.gov/news/2026/gdp-second-estimate-and-corporate-profits-2nd-quarter-2026",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "fed-fomc-statement-20260819",
+    "title": "Federal Reserve issues FOMC statement",
+    "source": "Federal Reserve",
+    "published_at": "2026-08-19T18:00:00.000Z",
+    "excerpt": "Official monetary-policy statement discovery example preserved from the validated Federal Reserve RSS fixture set.",
+    "official_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260819a.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "fed-capital-rule-20260818",
+    "title": "Federal Reserve Board invites comment on proposed capital rule",
+    "source": "Federal Reserve",
+    "published_at": "2026-08-18T18:30:00.000Z",
+    "excerpt": "Official banking and regulatory policy release example from the validated Federal Reserve source fixtures.",
+    "official_url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20260818a.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "fed-liquidity-update-20260817",
+    "title": "Federal Reserve provides an update on a liquidity facility",
+    "source": "Federal Reserve",
+    "published_at": "2026-08-17T09:00:00.000Z",
+    "excerpt": "A governed Other Announcements example that matches the approved liquidity-program coverage rules.",
+    "official_url": "https://www.federalreserve.gov/newsevents/pressreleases/other20260817a.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "fed-financial-stability-speech-20260816",
+    "title": "Financial stability and the economic outlook",
+    "source": "Federal Reserve",
+    "published_at": "2026-08-16T16:00:00.000Z",
+    "excerpt": "Official Federal Reserve speech discovery example retained from the connector's authenticated fixture set.",
+    "official_url": "https://www.federalreserve.gov/newsevents/speech/example20260816a.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "sec-aapl-8k-20260811",
+    "title": "Apple Inc. files Form 8-K",
+    "source": "SEC",
+    "published_at": "2026-08-11T17:45:00.000Z",
+    "excerpt": "Representative current-report filing from the validated SEC submissions fixture for Apple Inc.",
+    "official_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000001/aapl-20260811.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "sec-asml-6k-20260811",
+    "title": "ASML Holding N.V. files Form 6-K",
+    "source": "SEC",
+    "published_at": "2026-08-11T11:00:00.000Z",
+    "excerpt": "Representative foreign-issuer filing from the validated SEC EDGAR fixture set.",
+    "official_url": "https://www.sec.gov/Archives/edgar/data/937966/000093796626000001/asml-20260811.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "sec-aapl-10k-20260810",
+    "title": "Apple Inc. files annual report on Form 10-K",
+    "source": "SEC",
+    "published_at": "2026-08-10T16:30:15.000Z",
+    "excerpt": "Representative annual-report filing mapped from the validated SEC submissions fixture.",
+    "official_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000002/aapl-20260930x10k.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "sec-aapl-10q-20260809",
+    "title": "Apple Inc. files quarterly report on Form 10-Q",
+    "source": "SEC",
+    "published_at": "2026-08-09T12:00:00.000Z",
+    "excerpt": "Representative quarterly-report filing mapped from the validated SEC submissions fixture.",
+    "official_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000003/aapl-20260630x10q.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "sec-asml-20f-20260808",
+    "title": "ASML Holding N.V. files annual report on Form 20-F",
+    "source": "SEC",
+    "published_at": "2026-08-08T10:00:00.000Z",
+    "excerpt": "Representative annual filing for a major foreign U.S.-listed issuer from validated local data.",
+    "official_url": "https://www.sec.gov/Archives/edgar/data/937966/000093796626000002/asml-20251231x20f.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "sec-registration-s1-20260807",
+    "title": "Registration issuer files Form S-1",
+    "source": "SEC",
+    "published_at": "2026-08-07T16:00:00.000Z",
+    "excerpt": "Representative registration statement showing IPO-oriented SEC coverage in the local fixture universe.",
+    "official_url": "https://www.sec.gov/Archives/edgar/data/1713445/000171344526000001/exri-s1.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "sec-proxy-def14a-20260805",
+    "title": "Example Media Company files definitive proxy statement",
+    "source": "SEC",
+    "published_at": "2026-08-05T15:30:00.000Z",
+    "excerpt": "Representative DEF 14A filing from the validated SEC proxy-filing fixture.",
+    "official_url": "https://www.sec.gov/Archives/edgar/data/1744489/000174448926000001/emc-def14a.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "bea-gdp-advance-2026-q2",
+    "title": "GDP (Advance Estimate), 2nd Quarter 2026",
+    "source": "BEA",
+    "published_at": "2026-07-30T12:30:00.000Z",
+    "excerpt": "Official BEA advance-estimate release fixture for second-quarter 2026 GDP; release number BEA 26-35.",
+    "official_url": "https://www.bea.gov/news/2026/gdp-advance-estimate-2nd-quarter-2026",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "fed-fomc-statement-20260729",
+    "title": "Federal Reserve issues FOMC statement",
+    "source": "Federal Reserve",
+    "published_at": "2026-07-29T18:00:00.000Z",
+    "excerpt": "Fixture-backed FOMC statement whose RSS and calendar discovery paths resolve to one official artifact.",
+    "official_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "bls-eci-2026-q2",
+    "title": "Employment Cost Index — June 2026",
+    "source": "BLS",
+    "published_at": "2026-07-31T12:30:00.000Z",
+    "excerpt": "Official BLS release fixture for second-quarter 2026 employment costs; USDL 26-1270.",
+    "official_url": "https://www.bls.gov/news.release/archives/eci_07312026.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "bea-gdp-third-2026-q1",
+    "title": "GDP (Third Estimate), Industries, Corporate Profits, State GDP, and State Personal Income",
+    "source": "BEA",
+    "published_at": "2026-06-25T12:30:00.000Z",
+    "excerpt": "One official third-estimate release artifact covering its authenticated combined components; release number BEA 26-30.",
+    "official_url": "https://www.bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-1st",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "bea-trade-monthly-2026-04",
+    "title": "U.S. International Trade in Goods and Services, April 2026",
+    "source": "BEA",
+    "published_at": "2026-06-09T12:30:00.000Z",
+    "excerpt": "BEA-owned joint release with the U.S. Census Bureau; BEA 26-26 and Census CB 26-87 are retained as official provenance.",
+    "official_url": "https://www.bea.gov/news/2026/us-international-trade-goods-and-services-april-2026",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "bea-trade-annual-revision-2026",
+    "title": "U.S. International Trade in Goods and Services, Annual Revision",
+    "source": "BEA",
+    "published_at": "2026-06-09T12:30:00.000Z",
+    "excerpt": "Distinct annual-revision artifact jointly published by BEA and Census; release identifiers BEA 26-27 and CB 26-88.",
+    "official_url": "https://www.bea.gov/news/2026/us-international-trade-goods-and-services-annual-revision",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "bls-productivity-revised-2026-q1",
+    "title": "Productivity and Costs — First Quarter 2026, Revised",
+    "source": "BLS",
+    "published_at": "2026-06-04T12:30:00.000Z",
+    "excerpt": "Official BLS revised-edition fixture, intentionally distinct from the preliminary release; USDL 26-0785.",
+    "official_url": "https://www.bls.gov/news.release/archives/prod2_06042026.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "bls-productivity-preliminary-2026-q1",
+    "title": "Productivity and Costs — First Quarter 2026, Preliminary",
+    "source": "BLS",
+    "published_at": "2026-05-07T12:30:00.000Z",
+    "excerpt": "Official BLS preliminary-edition fixture with its own release identity; USDL 26-0686.",
+    "official_url": "https://www.bls.gov/news.release/archives/prod2_05072026.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "bea-pio-correction-2006-03",
+    "title": "Personal Income and Outlays, March 2006 — corrected release",
+    "source": "BEA",
+    "published_at": "2006-05-01T12:30:00.000Z",
+    "excerpt": "Authenticated correction example: BEA 06-18 explicitly records an erratum dated May 4, 2006 within the same release lineage.",
+    "official_url": "https://www.bea.gov/news/2006/personal-income-and-outlays-march-2006",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "fed-minutes-20260128",
+    "title": "Minutes of the Federal Open Market Committee",
+    "source": "Federal Reserve",
+    "published_at": "2026-02-18T19:00:00.000Z",
+    "excerpt": "Official minutes artifact released separately from the January meeting statement and linked by meeting metadata.",
+    "official_url": "https://www.federalreserve.gov/monetarypolicy/fomcminutes20260128.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "fed-implementation-note-20260128",
+    "title": "FOMC implementation note",
+    "source": "Federal Reserve",
+    "published_at": "2026-01-28T19:00:00.000Z",
+    "excerpt": "Separate official implementation-note artifact associated with the January 2026 FOMC meeting.",
+    "official_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260128a1.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "fed-projections-20260128",
+    "title": "Summary of Economic Projections materials",
+    "source": "Federal Reserve",
+    "published_at": "2026-01-28T19:00:00.000Z",
+    "excerpt": "Projection materials represented as their own official FOMC artifact, with HTML and PDF treated as alternate representations.",
+    "official_url": "https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20260128.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "bls-ximpim-2026-08",
+    "title": "U.S. Import and Export Price Indexes — August 2026",
+    "source": "BLS",
+    "published_at": "2026-09-16T12:30:00.000Z",
+    "excerpt": "Official BLS import and export price release fixture for August 2026; USDL 26-1514.",
+    "official_url": "https://www.bls.gov/news.release/archives/ximpim_09162026.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "bls-cpi-2026-08",
+    "title": "Consumer Price Index — August 2026",
+    "source": "BLS",
+    "published_at": "2026-09-11T12:30:00.000Z",
+    "excerpt": "Official BLS consumer-price release fixture for August 2026; USDL 26-1496.",
+    "official_url": "https://www.bls.gov/news.release/archives/cpi_09112026.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "bls-ppi-2026-08",
+    "title": "Producer Price Index — August 2026",
+    "source": "BLS",
+    "published_at": "2026-09-10T12:30:00.000Z",
+    "excerpt": "Official BLS producer-price release fixture for August 2026; USDL 26-1495.",
+    "official_url": "https://www.bls.gov/news.release/archives/ppi_09102026.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "bls-employment-2026-08",
+    "title": "The Employment Situation — August 2026",
+    "source": "BLS",
+    "published_at": "2026-09-04T12:30:00.000Z",
+    "excerpt": "Official BLS employment release fixture for August 2026; USDL 26-1435.",
+    "official_url": "https://www.bls.gov/news.release/archives/empsit_09042026.htm",
+    "status": "DEMO DATA"
+  },
+  {
+    "id": "bls-jolts-2026-07",
+    "title": "Job Openings and Labor Turnover — July 2026",
+    "source": "BLS",
+    "published_at": "2026-09-01T14:00:00.000Z",
+    "excerpt": "Official BLS job-openings and labor-turnover release fixture for July 2026; USDL 26-1432.",
+    "official_url": "https://www.bls.gov/news.release/archives/jolts_09012026.htm",
+    "status": "DEMO DATA"
+  }
+]

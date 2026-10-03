@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A focused daily view of market-relevant information from official U.S. sources."
+    />
+    <title>US Market News — Daily Edition</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="utility-bar page-shell">
+        <p class="edition-label">
+          <span>Daily Edition</span>
+          <time id="edition-date">—</time>
+        </p>
+        <p class="edition-zone">New York edition · Primary sources</p>
+      </div>
+
+      <div class="masthead page-shell">
+        <a class="brand" href="./" aria-label="US Market News home">
+          <span class="brand-kicker">The official-source briefing</span>
+          <span class="brand-name">US MARKET NEWS</span>
+        </a>
+        <div class="masthead-copy">
+          <p>Market-moving information from primary sources.</p>
+          <p class="masthead-subtitle">
+            Official releases from U.S. regulators, the central bank and
+            economic agencies.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <main class="page-shell">
+      <section class="controls" aria-labelledby="latest-heading">
+        <div>
+          <p class="section-kicker">Today’s official-source desk</p>
+          <h1 id="latest-heading">Latest releases</h1>
+        </div>
+        <p id="result-count" class="result-count" aria-live="polite"></p>
+      </section>
+
+      <nav class="source-filters" aria-label="Filter news by source">
+        <button
+          class="filter-button is-active"
+          type="button"
+          data-source="All"
+          aria-pressed="true"
+        >
+          All
+        </button>
+        <button
+          class="filter-button"
+          type="button"
+          data-source="SEC"
+          aria-pressed="false"
+        >
+          SEC
+        </button>
+        <button
+          class="filter-button"
+          type="button"
+          data-source="Federal Reserve"
+          aria-pressed="false"
+        >
+          Federal Reserve
+        </button>
+        <button
+          class="filter-button"
+          type="button"
+          data-source="BLS"
+          aria-pressed="false"
+        >
+          BLS
+        </button>
+        <button
+          class="filter-button"
+          type="button"
+          data-source="BEA"
+          aria-pressed="false"
+        >
+          BEA
+        </button>
+      </nav>
+
+      <section id="news-list" class="news-list" aria-busy="true">
+        <p class="loading-state">Loading the edition…</p>
+      </section>
+
+      <aside class="data-note" aria-label="Data status note">
+        <div>
+          <span class="status-badge status-live">LIVE</span>
+          <p>Previously validated through an approved live connector run.</p>
+        </div>
+        <div>
+          <span class="status-badge status-demo">DEMO DATA</span>
+          <p>
+            Rendered from authenticated or validated local fixtures. BLS and BEA
+            are not live in this demo.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="site-footer">
+      <div class="page-shell footer-inner">
+        <p>US Market News · Partner demo</p>
+        <p>Facts and official links only — no analysis or investment advice.</p>
+      </div>
+    </footer>
+
+    <noscript
+      >This page requires JavaScript to load the static news edition.</noscript
+    >
+    <script type="module" src="./app.mjs"></script>
+  </body>
+</html>
