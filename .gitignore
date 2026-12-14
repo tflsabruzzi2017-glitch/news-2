@@ -6,3 +6,38 @@ dist/
 *.sqlite-shm
 *.sqlite-wal
 .DS_Store
+
+# Local credentials (keep deliberately sanitized templates).
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.local.*
+secrets.local.*
+
+# Local environments, caches, logs and runtime data.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.cache/
+.pytest_cache/
+*.log
+*.tmp
+*.temp
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Keep local Codex state and reproducible demo artifacts out of Git.
+/.superpowers/
+/mvp-experiment-deploy.zip
+/Personal Income and Outlays, July 2026 _ U.S. Bureau of Economic Analysis (BEA)_files/
